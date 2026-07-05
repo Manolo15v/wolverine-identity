@@ -1,0 +1,54 @@
+name: OpenWolverine
+options:
+  createIntermediateGroups: true
+  deploymentTarget:
+    macOS: "15.0"
+settings:
+  base:
+    # Phase A: ad-hoc "Sign to Run Locally"; Phase B swaps in the dev team + profiles
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGNING_STYLE: Manual
+    DEVELOPMENT_TEAM: ""
+targets:
+  WolverineApp:
+    type: application
+    platform: macOS
+    sources:
+      - path: WolverineApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.openwolverine.WolverineApp
+        INFOPLIST_FILE: WolverineApp/Info.plist
+        GENERATE_INFOPLIST_FILE: false
+        ENABLE_HARDENED_RUNTIME: false
+        SWIFT_VERSION: "5.0"
+        # Phase A: build unsigned; sign-dev.sh ad-hoc signs dext + app (with
+        # entitlements) after the build. Xcode itself refuses ad-hoc DriverKit
+        # signing and cert-match validation, so signing happens outside xcodebuild.
+        CODE_SIGNING_ALLOWED: false
+    dependencies:
+      - target: WolverineDriver
+        embed: true
+        codeSign: false
+  WolverineDriver:
+    type: driver-extension
+    platform: macOS
+    sources:
+      - path: WolverineDriver
+    settings:
+      base:
+        SDKROOT: driverkit
+        DRIVERKIT_DEPLOYMENT_TARGET: "24.0"
+        PRODUCT_BUNDLE_IDENTIFIER: com.openwolverine.WolverineApp.WolverineDriver
+        # dext bundles are conventionally named by their bundle identifier
+        PRODUCT_NAME: com.openwolverine.WolverineApp.WolverineDriver
+        INFOPLIST_FILE: WolverineDriver/Info.plist
+        GENERATE_INFOPLIST_FILE: false
+        # Xcode refuses ad-hoc signing against the DriverKit SDK; build unsigned
+        # (Phase A dev mode) — the app embed step ad-hoc signs the bundle instead.
+        # Phase B: re-enable with the real team identity + these entitlements.
+        CODE_SIGNING_ALLOWED: false
+        CODE_SIGN_ENTITLEMENTS: WolverineDriver/WolverineDriver.entitlements
+    dependencies:
+      - sdk: USBDriverKit.framework
+      - sdk: HIDDriverKit.framework

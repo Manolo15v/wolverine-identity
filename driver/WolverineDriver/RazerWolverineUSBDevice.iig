@@ -1,0 +1,20 @@
+// Device-level configurator, mirroring Apple's XboxUSBDevice personality:
+// the Wolverine is a vendor-class (0xFF) device, so the OS composite driver
+// never configures it and no IOUSBHostInterface nubs appear. This service
+// matches the IOUSBHostDevice, sets the USB configuration (matching
+// interfaces), and lets RazerWolverineDriver match the GIP interface.
+
+#ifndef RazerWolverineUSBDevice_h
+#define RazerWolverineUSBDevice_h
+
+#include <Availability.h>
+#include <DriverKit/IOService.iig>
+
+class RazerWolverineUSBDevice : public IOService
+{
+public:
+    virtual kern_return_t Start(IOService * provider) override;
+    virtual kern_return_t Stop(IOService * provider) override;
+};
+
+#endif /* RazerWolverineUSBDevice_h */

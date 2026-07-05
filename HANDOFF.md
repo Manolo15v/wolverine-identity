@@ -1,6 +1,20 @@
 # openwolverine — Handoff Document
 
-*Last updated: 2026-07-04*
+*Last updated: 2026-07-05*
+
+> **2026-07-05 — DriverKit dext MVP built and working.** The dext matches the
+> controller, speaks GIP, and publishes a HID gamepad (browser-verified
+> perfect; Steam detects it, mapping still wrong). Full session detail, fixed
+> bugs, open bugs, and next steps: [`docs/DEXT_SESSION_2026-07-05.md`](docs/DEXT_SESSION_2026-07-05.md).
+> Sources in `swift/`.
+>
+> **⚠️ Machine is in Phase A dev posture: SIP DISABLED +
+> `systemextensionsctl developer on`.** Restore per Phase B checklist in
+> `docs/PLAN_DRIVERKIT_DEXT.md` when development ends.
+>
+> Correction to §3 below: the audio interface (interface 1) has the **same**
+> FF/47/D0 signature as interface 0 — the dext rejects it by interface number
+> in code.
 
 ## 1. Project goal
 

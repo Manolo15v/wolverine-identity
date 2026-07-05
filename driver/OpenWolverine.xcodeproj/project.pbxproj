@@ -1,0 +1,478 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		205CAC4C09188722F23F97BD /* RazerWolverineDriver.iig in Sources */ = {isa = PBXBuildFile; fileRef = 89C4C146A2680944426A772B /* RazerWolverineDriver.iig */; };
+		5D3CA354CED8C6F63B48AD90 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 372FD908A1FC7E292ACCE3FF /* ContentView.swift */; };
+		6AB3A1E65E2DD326CE7508BB /* WolverineDriver.dext in Embed System Extensions */ = {isa = PBXBuildFile; fileRef = 062504DD9B3AE5C564053ADE /* WolverineDriver.dext */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		8F69D6E80F89C977756ECE7F /* USBDriverKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 22AE8554F69487691B529078 /* USBDriverKit.framework */; };
+		BBA9B8FFDE0E127E3DA88533 /* HIDDriverKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 65079D78DF394B13B85BCE99 /* HIDDriverKit.framework */; };
+		DD5A33C8AB3AB8EB7D886B7E /* WolverineApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6968A09B619DC11B48677BE6 /* WolverineApp.swift */; };
+		DDFAC5DC0B60A55F83D7C083 /* RazerWolverineUSBDevice.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3A06B2C79054B793C0908746 /* RazerWolverineUSBDevice.cpp */; };
+		E2E41505633BCB75DA565486 /* RazerWolverineDriver.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 39B0DB64FEFF4771808FD1F3 /* RazerWolverineDriver.cpp */; };
+		F31A3AE79FC362ECC4BAFFCE /* RazerWolverineUSBDevice.iig in Sources */ = {isa = PBXBuildFile; fileRef = DB10B5D87DCE5DFDDFCC1763 /* RazerWolverineUSBDevice.iig */; };
+		F629817BFCFF5AF22195D62A /* ExtensionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B708F5F639A075BD2C583605 /* ExtensionManager.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		1187A1E0A52A1CD35C1DE829 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 64BC0167ECEF1E357B410B68 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E62A0367790A85A7077A3E45;
+			remoteInfo = WolverineDriver;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		80BFADEB07005C2D6F568F4C /* Embed System Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(SYSTEM_EXTENSIONS_FOLDER_PATH)";
+			dstSubfolderSpec = 16;
+			files = (
+				6AB3A1E65E2DD326CE7508BB /* WolverineDriver.dext in Embed System Extensions */,
+			);
+			name = "Embed System Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		062504DD9B3AE5C564053ADE /* WolverineDriver.dext */ = {isa = PBXFileReference; explicitFileType = "wrapper.driver-extension"; includeInIndex = 0; path = WolverineDriver.dext; sourceTree = BUILT_PRODUCTS_DIR; };
+		0980947CDACBA869513FF6FF /* GIP.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GIP.h; sourceTree = "<group>"; };
+		0B124A8D609DC07D7DEDD711 /* WolverineApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WolverineApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		22AE8554F69487691B529078 /* USBDriverKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = USBDriverKit.framework; path = System/Library/Frameworks/USBDriverKit.framework; sourceTree = SDKROOT; };
+		372FD908A1FC7E292ACCE3FF /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		39B0DB64FEFF4771808FD1F3 /* RazerWolverineDriver.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = RazerWolverineDriver.cpp; sourceTree = "<group>"; };
+		3A06B2C79054B793C0908746 /* RazerWolverineUSBDevice.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = RazerWolverineUSBDevice.cpp; sourceTree = "<group>"; };
+		5F278A74010C03AC5FFEE477 /* HIDReportDescriptor.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = HIDReportDescriptor.h; sourceTree = "<group>"; };
+		65079D78DF394B13B85BCE99 /* HIDDriverKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = HIDDriverKit.framework; path = System/Library/Frameworks/HIDDriverKit.framework; sourceTree = SDKROOT; };
+		6968A09B619DC11B48677BE6 /* WolverineApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WolverineApp.swift; sourceTree = "<group>"; };
+		78760709143BABB3F49E9E61 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		89C4C146A2680944426A772B /* RazerWolverineDriver.iig */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.iig; path = RazerWolverineDriver.iig; sourceTree = "<group>"; };
+		96E6DCA48C8205B24827B439 /* WolverineApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = WolverineApp.entitlements; sourceTree = "<group>"; };
+		B708F5F639A075BD2C583605 /* ExtensionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionManager.swift; sourceTree = "<group>"; };
+		BA9D517224BBFA1565B73302 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		C6FF082D40CD0846228D4C09 /* WolverineDriver.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = WolverineDriver.entitlements; sourceTree = "<group>"; };
+		DB10B5D87DCE5DFDDFCC1763 /* RazerWolverineUSBDevice.iig */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.iig; path = RazerWolverineUSBDevice.iig; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		91A77785FB2E85112FA5707A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8F69D6E80F89C977756ECE7F /* USBDriverKit.framework in Frameworks */,
+				BBA9B8FFDE0E127E3DA88533 /* HIDDriverKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		577E139B82332FE6C0518F67 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				0B124A8D609DC07D7DEDD711 /* WolverineApp.app */,
+				062504DD9B3AE5C564053ADE /* WolverineDriver.dext */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		61A0555A1F3F1D5D45D36726 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				65079D78DF394B13B85BCE99 /* HIDDriverKit.framework */,
+				22AE8554F69487691B529078 /* USBDriverKit.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		979097E62F7695D20AF3AC92 /* WolverineDriver */ = {
+			isa = PBXGroup;
+			children = (
+				0980947CDACBA869513FF6FF /* GIP.h */,
+				5F278A74010C03AC5FFEE477 /* HIDReportDescriptor.h */,
+				78760709143BABB3F49E9E61 /* Info.plist */,
+				39B0DB64FEFF4771808FD1F3 /* RazerWolverineDriver.cpp */,
+				89C4C146A2680944426A772B /* RazerWolverineDriver.iig */,
+				3A06B2C79054B793C0908746 /* RazerWolverineUSBDevice.cpp */,
+				DB10B5D87DCE5DFDDFCC1763 /* RazerWolverineUSBDevice.iig */,
+				C6FF082D40CD0846228D4C09 /* WolverineDriver.entitlements */,
+			);
+			path = WolverineDriver;
+			sourceTree = "<group>";
+		};
+		A71286F1C3B461687B62EE91 /* WolverineApp */ = {
+			isa = PBXGroup;
+			children = (
+				372FD908A1FC7E292ACCE3FF /* ContentView.swift */,
+				B708F5F639A075BD2C583605 /* ExtensionManager.swift */,
+				BA9D517224BBFA1565B73302 /* Info.plist */,
+				96E6DCA48C8205B24827B439 /* WolverineApp.entitlements */,
+				6968A09B619DC11B48677BE6 /* WolverineApp.swift */,
+			);
+			path = WolverineApp;
+			sourceTree = "<group>";
+		};
+		FD90A5CC3D098FCE46E14845 = {
+			isa = PBXGroup;
+			children = (
+				A71286F1C3B461687B62EE91 /* WolverineApp */,
+				979097E62F7695D20AF3AC92 /* WolverineDriver */,
+				61A0555A1F3F1D5D45D36726 /* Frameworks */,
+				577E139B82332FE6C0518F67 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		15F9D26F6AB8D7090442BD04 /* WolverineApp */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B75294D09E013F3A9B9DD5EF /* Build configuration list for PBXNativeTarget "WolverineApp" */;
+			buildPhases = (
+				8F42C2B12667D1356FE93A8A /* Sources */,
+				80BFADEB07005C2D6F568F4C /* Embed System Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C0FDF7552BCE9B004772B289 /* PBXTargetDependency */,
+			);
+			name = WolverineApp;
+			packageProductDependencies = (
+			);
+			productName = WolverineApp;
+			productReference = 0B124A8D609DC07D7DEDD711 /* WolverineApp.app */;
+			productType = "com.apple.product-type.application";
+		};
+		E62A0367790A85A7077A3E45 /* WolverineDriver */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8F324AD25BC2F029DDF05465 /* Build configuration list for PBXNativeTarget "WolverineDriver" */;
+			buildPhases = (
+				5458DE723D03AFC8C79A7B77 /* Sources */,
+				91A77785FB2E85112FA5707A /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = WolverineDriver;
+			packageProductDependencies = (
+			);
+			productName = WolverineDriver;
+			productReference = 062504DD9B3AE5C564053ADE /* WolverineDriver.dext */;
+			productType = "com.apple.product-type.driver-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		64BC0167ECEF1E357B410B68 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					15F9D26F6AB8D7090442BD04 = {
+						DevelopmentTeam = "";
+					};
+					E62A0367790A85A7077A3E45 = {
+						DevelopmentTeam = "";
+					};
+				};
+			};
+			buildConfigurationList = 4EF3716D7F0B47697B0EC01E /* Build configuration list for PBXProject "OpenWolverine" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = FD90A5CC3D098FCE46E14845;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 577E139B82332FE6C0518F67 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				15F9D26F6AB8D7090442BD04 /* WolverineApp */,
+				E62A0367790A85A7077A3E45 /* WolverineDriver */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		5458DE723D03AFC8C79A7B77 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E2E41505633BCB75DA565486 /* RazerWolverineDriver.cpp in Sources */,
+				205CAC4C09188722F23F97BD /* RazerWolverineDriver.iig in Sources */,
+				DDFAC5DC0B60A55F83D7C083 /* RazerWolverineUSBDevice.cpp in Sources */,
+				F31A3AE79FC362ECC4BAFFCE /* RazerWolverineUSBDevice.iig in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8F42C2B12667D1356FE93A8A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5D3CA354CED8C6F63B48AD90 /* ContentView.swift in Sources */,
+				F629817BFCFF5AF22195D62A /* ExtensionManager.swift in Sources */,
+				DD5A33C8AB3AB8EB7D886B7E /* WolverineApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		C0FDF7552BCE9B004772B289 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E62A0367790A85A7077A3E45 /* WolverineDriver */;
+			targetProxy = 1187A1E0A52A1CD35C1DE829 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		035E2FD4D6BF4477E823B475 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGNING_ALLOWED = NO;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = WolverineApp/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.openwolverine.WolverineApp;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		0DD9F27339E41BDED35BF5B8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGNING_STYLE = Manual;
+				CODE_SIGN_IDENTITY = "-";
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		127BBA8C3B2031C25D677D74 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGNING_ALLOWED = NO;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = WolverineApp/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.openwolverine.WolverineApp;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		BA4A02D9F354D0FBE8E3C131 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGNING_STYLE = Manual;
+				CODE_SIGN_IDENTITY = "-";
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		E15721351BBC05A1A350B14B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGN_ENTITLEMENTS = WolverineDriver/WolverineDriver.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				DRIVERKIT_DEPLOYMENT_TARGET = 24.0;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = WolverineDriver/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.openwolverine.WolverineApp.WolverineDriver;
+				PRODUCT_NAME = com.openwolverine.WolverineApp.WolverineDriver;
+				SDKROOT = driverkit;
+			};
+			name = Release;
+		};
+		F78E73BD2B2C70EEC4944B3D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGN_ENTITLEMENTS = WolverineDriver/WolverineDriver.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				DRIVERKIT_DEPLOYMENT_TARGET = 24.0;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = WolverineDriver/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.openwolverine.WolverineApp.WolverineDriver;
+				PRODUCT_NAME = com.openwolverine.WolverineApp.WolverineDriver;
+				SDKROOT = driverkit;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4EF3716D7F0B47697B0EC01E /* Build configuration list for PBXProject "OpenWolverine" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BA4A02D9F354D0FBE8E3C131 /* Debug */,
+				0DD9F27339E41BDED35BF5B8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		8F324AD25BC2F029DDF05465 /* Build configuration list for PBXNativeTarget "WolverineDriver" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F78E73BD2B2C70EEC4944B3D /* Debug */,
+				E15721351BBC05A1A350B14B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B75294D09E013F3A9B9DD5EF /* Build configuration list for PBXNativeTarget "WolverineApp" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				035E2FD4D6BF4477E823B475 /* Debug */,
+				127BBA8C3B2031C25D677D74 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 64BC0167ECEF1E357B410B68 /* Project object */;
+}

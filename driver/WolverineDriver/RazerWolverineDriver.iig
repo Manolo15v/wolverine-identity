@@ -1,0 +1,40 @@
+// DriverKit interface definition for the Wolverine V3 TE GIP→HID driver.
+// Personality (Info.plist) matches IOUSBHostInterface VID 0x1532 / PID 0x0A43,
+// class FF/47/D0 — the same AppleUserHIDDevice-over-USB structure Apple's
+// XboxGamepad.dext uses.
+
+#ifndef RazerWolverineDriver_h
+#define RazerWolverineDriver_h
+
+#include <Availability.h>
+#include <DriverKit/IOService.iig>
+#include <USBDriverKit/IOUSBHostPipe.iig>
+#include <HIDDriverKit/IOUserHIDDevice.iig>
+
+class RazerWolverineDriver : public IOUserHIDDevice
+{
+public:
+    virtual bool init() override;
+    virtual void free() override;
+
+    virtual kern_return_t Start(IOService * provider) override;
+    virtual kern_return_t Stop(IOService * provider) override;
+
+    virtual bool handleStart(IOService * provider) override LOCALONLY;
+    virtual OSDictionary * newDeviceDescription(void) override LOCALONLY;
+    virtual OSData * newReportDescriptor(void) override LOCALONLY;
+
+    virtual void ReadComplete(OSAction * action,
+                              IOReturn status,
+                              uint32_t actualByteCount,
+                              uint64_t completionTimestamp)
+                              TYPE(IOUSBHostPipe::CompleteAsyncIO);
+
+    virtual void WriteComplete(OSAction * action,
+                               IOReturn status,
+                               uint32_t actualByteCount,
+                               uint64_t completionTimestamp)
+                               TYPE(IOUSBHostPipe::CompleteAsyncIO);
+};
+
+#endif /* RazerWolverineDriver_h */
