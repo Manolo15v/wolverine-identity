@@ -81,34 +81,58 @@ uv run wolverine.py --raw     # raw packet hex dump (for reverse-engineering)
 uv run wolverine.py --backend gc   # GameController-framework fallback
 ```
 
-## 7. Suggested next steps
+## 7. Follow-ups (decided 2026-07-04 after next-steps debate)
 
-Roughly in order of effort:
+**Decisions made:**
 
-1. **Map the M1/M2 paddles and Mute/Share extras.** Run `uv run wolverine.py --raw`,
-   press each paddle, and diff the packets: either a standard-button bit fires
-   (paddles are remap-mirrors by default) or the extra payload bytes 14-31 /
-   an unknown command lights up. Update `parse_gip_input()` accordingly.
-2. **Rumble/vibration output.** GIP rumble is command `0x09`
-   (`09 00 <seq> 09 00 0f <left-trigger> <right-trigger> <left> <right> <duration> <delay> <repeat>`).
-   Add a `--rumble` test flag. Good first write-path feature.
-3. **RGB / Razer Chroma control.** The Wolverine's lighting is driven by Razer
-   vendor commands over GIP (undocumented). Capture what Synapse sends on a
-   Windows machine (Wireshark + USBPcap) and replay.
-4. **Make games see the controller.** The current tool only *reads* input. Options:
-   - **Virtual HID device**: feed parsed input into a virtual gamepad via
-     Karabiner-DriverKit-VirtualHIDDevice — moderate effort, no Apple entitlement.
-   - **DriverKit system extension** (`c++/` or `swift/` folders are placeholders
-     for this): a real HIDDriverKit driver so macOS recognizes it natively.
-     Requires full Xcode, `systemextensionsctl developer on`, and eventually
-     Apple's DriverKit entitlement for distribution. This is the "real driver"
-     end-game.
-5. **Port to C++ or Swift** (`c++/`, `swift/` skeleton folders exist): the Python
-   code is the reference implementation; a libusb C++ port or an IOUSBHost Swift
-   port would be a natural learning step and the base for the DriverKit work.
-6. **Robustness niceties**: hot-plug detection (re-find device on disconnect),
-   controller battery/status decoding from `0x03` packets, packets/sec display,
-   input latency measurement.
+- North-star goal: **play native Mac/Steam games** with the controller, ASAP.
+- Constraint: keep the Mac in **Full Security** — no boot-policy changes, no
+  SIP changes. Prefer components that are *encapsulated*: own logic, own logs,
+  removable in one step, fixable when they break.
+
+**Key discovery** (verified locally): Apple ships a native GIP driver at
+`/System/Library/DriverExtensions/XboxGamepad.dext`. Its IOKit personalities
+are hardcoded to Microsoft's VID `0x045E` and four PIDs (Xbox 360 `0x028E`,
+One S `0x02EA`, Elite V2 `0x0B00`, Series X `0x0B12`). The `XboxSeriesXGamepad`
+personality matches the *same interface signature* as the Wolverine
+(class `0xFF`, subclass `0x47`) — macOS ignores the controller purely because
+of the VID/PID allowlist, not for protocol reasons.
+
+**Rejected: codeless kext personality injection.** A plist-only kext
+(`kext/RazerWolverineGIP.kext`, built and kept for reference — never loaded)
+that would point the Wolverine's IDs at Apple's `XboxGamepad` user server.
+Rejected because it requires booting into Reduced Security, and it fails the
+encapsulation bar: no logic of its own, no logs, silently breaks on OS updates,
+and its state is smeared across boot policy, `/Library/Extensions`, and the
+kernel matching table. Parked, not deleted — it documents the personality format.
+
+**Active follow-ups, in order:**
+
+1. **Keyboard/mouse mapper** — see [`PLAN_KBM_MAPPER.md`](PLAN_KBM_MAPPER.md).
+   Extend the Python driver to post CGEvents. Playable in days, needs only the
+   Accessibility permission. Covers kb/m-friendly games while the real path lands.
+2. **CoreHID virtual-gamepad daemon** — see
+   [`PLAN_COREHID_VIRTUAL_GAMEPAD.md`](PLAN_COREHID_VIRTUAL_GAMEPAD.md).
+   A single Swift daemon that reads GIP and publishes a virtual HID gamepad via
+   macOS 15+'s CoreHID `HIDVirtualDevice`. The most encapsulated native-Steam
+   path. Requires a paid Apple Developer account and the
+   `com.apple.developer.hid.virtual.device` entitlement — whose availability is
+   unverified, so the plan starts with a feasibility spike.
+3. **DriverKit dext (fallback end-game)** — see
+   [`PLAN_DRIVERKIT_DEXT.md`](PLAN_DRIVERKIT_DEXT.md). If the CoreHID
+   entitlement turns out to be blocked: write our own GIP→HID driver as a
+   DriverKit system extension. Fully compatible with Full Security (dexts are
+   userspace, approved in System Settings, removed with `systemextensionsctl
+   uninstall`). Needs the $99 account, DriverKit + USB transport entitlement
+   requests (development requests are routinely granted), full Xcode, and weeks
+   of work. The Python code is the protocol reference.
+4. **Still-valid smaller items** from the original list: map the M1/M2 paddles
+   (`--raw` + diff packets, payload bytes 14-31 suspect), rumble output (GIP
+   command `0x09` — first write-path feature, useful to prove before any port),
+   hot-plug re-attach, battery/status decoding from `0x03`.
+5. **Parked:** RGB/Chroma control (needs Wireshark captures from a Windows
+   machine running Synapse); Karabiner-VirtualHIDDevice route (investigated —
+   their dext only implements keyboards and pointing devices, not gamepads).
 
 ## 8. Known risks / open questions
 
@@ -126,4 +150,6 @@ Roughly in order of effort:
 - [medusalix/xone](https://github.com/medusalix/xone) — Linux GIP driver (init sequences, rumble)
 - [golden-narwhal12/xbox-controller-driver-macos](https://github.com/golden-narwhal12/xbox-controller-driver-macos) — libusb GIP on macOS
 - [openrazer issue #2364](https://github.com/openrazer/openrazer/issues/2364) — Wolverine V3 PIDs
-- Karabiner-DriverKit-VirtualHIDDevice — virtual gamepad path for step 7.4
+- [CoreHID framework](https://developer.apple.com/documentation/corehid) / [HIDVirtualDevice](https://developer.apple.com/documentation/corehid/hidvirtualdevice) — virtual gamepad API (macOS 15+)
+- [`com.apple.developer.hid.virtual.device` entitlement](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.hid.virtual.device) — required for CoreHID path; availability unverified ([forum thread](https://developer.apple.com/forums/thread/737230))
+- `/System/Library/DriverExtensions/XboxGamepad.dext/Info.plist` — Apple's native GIP driver personalities (local file, worth re-checking after OS updates)
