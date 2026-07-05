@@ -19,7 +19,7 @@ framework doesn't adopt the pad, no rumble, no paddles.
 ## What was built
 
 ```
-swift/
+driver/
   project.yml                      # XcodeGen spec — regenerate with `xcodegen generate`
   sign-dev.sh                      # ad-hoc signs dext + app with entitlements (Phase A)
   OpenWolverine.xcodeproj          # generated — do not edit by hand

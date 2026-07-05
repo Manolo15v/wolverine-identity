@@ -32,7 +32,28 @@ uv run wolverine.py --raw       # hex-dump raw GIP packets (for reverse-engineer
 uv run wolverine.py --backend gc  # Apple GameController framework fallback
 ```
 
-Press Ctrl-C to quit. If the usb backend ever fails with an access error
+Press Ctrl-C to quit.
+
+## Debug scripts
+
+Standalone helpers collected here from the design/session docs for easy access.
+
+```bash
+uv run hid_verify.py [seconds]        # decode the dext's published HID reports
+                                      #   (proves the GIP→HID pipeline, no GUI)
+python3 extract_descriptors.py [bin]  # find HID descriptor offsets in Apple's
+                                      #   XboxGamepad.dext (default path built in)
+./observe.sh <cmd>                    # dext observability: state | logs | stream
+                                      #   | ioreg | hid | crashes | all
+```
+
+- `hid_verify.py` — from `docs/DEXT_SESSION_2026-07-05.md`. Opens `1532:0a43`
+  and prints each decoded input report (sticks, triggers, hat, buttons).
+- `extract_descriptors.py` — from `plans/PLAN_STANDARD_IDENTITY.md`. Locates
+  every HID report descriptor inside Apple's dext binary for cloning.
+- `observe.sh` — from `docs/DEXT_SESSION_2026-07-05.md`. Wraps the unified-log,
+  `ioreg`, `hidutil`, and crash-report queries. Uses `/usr/bin/log` (the shell
+  `log` alias silently breaks queries). If the usb backend ever fails with an access error
 (a macOS driver grabbed the device), retry with
 `sudo .venv/bin/python wolverine.py --backend usb` or use `--backend gc`.
 
