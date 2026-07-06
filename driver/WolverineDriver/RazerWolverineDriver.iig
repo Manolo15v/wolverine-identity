@@ -24,6 +24,23 @@ public:
     virtual OSDictionary * newDeviceDescription(void) override LOCALONLY;
     virtual OSData * newReportDescriptor(void) override LOCALONLY;
 
+    // Host→device output reports (0x01 ack / 0x05 power). options[0..7] = report
+    // ID; completion is signalled via CompleteReport(action, …). Also our probe
+    // for how gamecontrollerd attempts rumble/power on wired pads.
+    virtual kern_return_t setReport(IOMemoryDescriptor * report,
+                                    IOHIDReportType reportType,
+                                    IOOptionBits options,
+                                    uint32_t completionTimeout,
+                                    OSAction * action) override LOCALONLY;
+
+    // Diagnostic only: log GetReport traffic to see whether the GC driver
+    // primes state via GetReport before consuming input reports.
+    virtual kern_return_t getReport(IOMemoryDescriptor * report,
+                                    IOHIDReportType reportType,
+                                    IOOptionBits options,
+                                    uint32_t completionTimeout,
+                                    OSAction * action) override LOCALONLY;
+
     virtual void ReadComplete(OSAction * action,
                               IOReturn status,
                               uint32_t actualByteCount,

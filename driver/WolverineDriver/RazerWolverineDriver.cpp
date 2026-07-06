@@ -9,6 +9,7 @@
 #include <DriverKit/OSNumber.h>
 #include <DriverKit/OSDictionary.h>
 #include <DriverKit/IOBufferMemoryDescriptor.h>
+#include <DriverKit/IOMemoryMap.h>
 #include <USBDriverKit/IOUSBHostInterface.h>
 #include <USBDriverKit/IOUSBHostPipe.h>
 #include <HIDDriverKit/IOHIDDeviceTypes.h>
@@ -53,8 +54,6 @@ struct RazerWolverineDriver_IVars {
     uint8_t initStage;
     bool writeBusy;
     PendingPacket pending;
-    bool guideDown;
-    WolverineHIDReport report;
 };
 
 // ---------------------------------------------------------------- helpers
@@ -136,7 +135,6 @@ bool RazerWolverineDriver::init()
     if (!ivars) {
         return false;
     }
-    ivars->report.hat = 8;  // hat centered
     WLOG("init");
     return true;
 }
@@ -242,7 +240,7 @@ bool RazerWolverineDriver::handleStart(IOService *provider)
     ivars->outData = (uint8_t *)range.address;
 
     ret = IOBufferMemoryDescriptor::Create(kIOMemoryDirectionInOut,
-                                           sizeof(WolverineHIDReport), 0, &ivars->reportBuffer);
+                                           kGIPMaxPacket, 0, &ivars->reportBuffer);
     if (ret != kIOReturnSuccess) {
         WLOG("report buffer Create failed: 0x%08x", ret);
         teardownUSB(this, ivars);
@@ -335,12 +333,16 @@ OSDictionary *RazerWolverineDriver::newDeviceDescription(void)
         return nullptr;
     }
 
+    // Standard identity: present as a wired Xbox Series X pad so gamecontrollerd
+    // adopts us natively (PLAN_STANDARD_IDENTITY.md §3.1). Only this virtual HID
+    // node is spoofed — the USB device underneath keeps its real Razer IDs.
     struct { const char *key; uint32_t value; } numbers[] = {
-        { "VendorID",         0x1532 },
-        { "ProductID",        0x0A43 },
-        { "VersionNumber",    0x0100 },
-        { "PrimaryUsagePage", 0x01 },  // Generic Desktop
-        { "PrimaryUsage",     0x05 },  // Game Pad
+        { "VendorID",         0x045E },  // Microsoft — required for GC profile match
+        { "ProductID",        0x0B12 },  // Xbox Series X wired
+        { "VersionNumber",    0x0511 },
+        { "PrimaryUsagePage", 0x01 },    // Generic Desktop
+        { "PrimaryUsage",     0x05 },    // Game Pad
+        { "OpenWolverine",    1 },       // marker so ioreg/hidutil can tell us from a real pad
     };
     for (auto &entry : numbers) {
         OSString *key = OSString::withCString(entry.key);
@@ -354,8 +356,8 @@ OSDictionary *RazerWolverineDriver::newDeviceDescription(void)
 
     struct { const char *key; const char *value; } strings[] = {
         { "Transport",    "USB" },
-        { "Manufacturer", "Razer (openwolverine)" },
-        { "Product",      "Razer Wolverine V3 Tournament Edition" },
+        { "Manufacturer", "Microsoft" },
+        { "Product",      "Controller" },
     };
     for (auto &entry : strings) {
         OSString *key = OSString::withCString(entry.key);
@@ -375,18 +377,103 @@ OSData *RazerWolverineDriver::newReportDescriptor(void)
     return OSData::withBytes(kWolverineReportDescriptor, sizeof(kWolverineReportDescriptor));
 }
 
-static void postReport(RazerWolverineDriver *self, RazerWolverineDriver_IVars *iv, uint64_t timestamp)
+// reportData[0] is the report ID (= GIP command byte), body follows.
+static void postReport(RazerWolverineDriver *self, RazerWolverineDriver_IVars *iv,
+                       uint64_t timestamp, uint32_t length)
 {
-    memcpy(iv->reportData, &iv->report, sizeof(WolverineHIDReport));
     if (timestamp == 0) {
         timestamp = mach_absolute_time();
     }
-    kern_return_t ret = self->handleReport(timestamp, iv->reportBuffer,
-                                           sizeof(WolverineHIDReport),
+    // The buffer is kGIPMaxPacket long; without SetLength the kernel sees every
+    // report as 64 bytes, which mismatches the descriptor sizes per report ID
+    // and gets dropped before reaching any HID client.
+    iv->reportBuffer->SetLength(length);
+    kern_return_t ret = self->handleReport(timestamp, iv->reportBuffer, length,
                                            kIOHIDReportTypeInput, 0);
     if (ret != kIOReturnSuccess) {
         WLOG("handleReport failed: 0x%08x", ret);
     }
+}
+
+// Diagnostic probe: observe whether any consumer (gamecontrollerd's driver in
+// WindowServer) tries to prime state via GetReport. Unsupported for now — log
+// and defer to the default so we learn what, if anything, is requested.
+kern_return_t RazerWolverineDriver::getReport(IOMemoryDescriptor *report,
+                                              IOHIDReportType reportType,
+                                              IOOptionBits options,
+                                              uint32_t completionTimeout,
+                                              OSAction *action)
+{
+    WLOG("getReport type=%u id=0x%02x timeout=%u", (unsigned)reportType,
+         (uint8_t)(options & 0xFF), completionTimeout);
+    return super::getReport(report, reportType, options, completionTimeout, action);
+}
+
+// Host→device output reports. Per the passthrough descriptor these are GIP
+// packets minus the command byte (= report ID), so reconstruct and forward to
+// the OUT pipe. Log everything: this is also the probe for how the GC framework
+// attempts rumble/power on wired pads (open question §7.1 of the plan).
+kern_return_t RazerWolverineDriver::setReport(IOMemoryDescriptor *report,
+                                              IOHIDReportType reportType,
+                                              IOOptionBits options,
+                                              uint32_t completionTimeout,
+                                              OSAction *action)
+{
+    const uint8_t reportID = (uint8_t)(options & 0xFF);
+
+    IOMemoryMap *map = nullptr;
+    kern_return_t ret = report ? report->CreateMapping(0, 0, 0, 0, 0, &map) : kIOReturnBadArgument;
+    if (ret != kIOReturnSuccess || !map) {
+        WLOG("setReport: CreateMapping failed: 0x%08x", ret);
+        OSSafeReleaseNULL(map);
+        return kIOReturnError;
+    }
+    const uint8_t *bytes = (const uint8_t *)map->GetAddress();
+    const uint32_t len = (uint32_t)map->GetLength();
+
+    {
+        char hex[3 * kGIPMaxPacket + 1];
+        hexdump(hex, sizeof(hex), bytes, len < kGIPMaxPacket ? len : kGIPMaxPacket);
+        WLOG("setReport type=%u id=0x%02x len=%u data=%{public}s",
+             (unsigned)reportType, reportID, len, hex);
+    }
+
+    // Which GIP command is this? Prefer the report ID from options; fall back to
+    // the buffer's first byte (the ID-included convention, §7.2 of the plan).
+    uint8_t cmd = 0;
+    if (reportID == kGIPCmdAck || reportID == kGIPCmdPower) {
+        cmd = reportID;
+    } else if (len >= 1 && (bytes[0] == kGIPCmdAck || bytes[0] == kGIPCmdPower)) {
+        cmd = bytes[0];
+    }
+
+    if (reportType != kIOHIDReportTypeOutput || cmd == 0 || len < 1 || len > kGIPMaxPacket) {
+        WLOG("setReport: unhandled (type=%u cmd=0x%02x len=%u)", (unsigned)reportType, cmd, len);
+        OSSafeReleaseNULL(map);
+        return kIOReturnUnsupported;
+    }
+
+    uint8_t pkt[kGIPMaxPacket];
+    uint32_t pktLen;
+    if (bytes[0] == cmd) {
+        // Buffer already carries the report ID / command byte.
+        pktLen = len;
+        memcpy(pkt, bytes, pktLen);
+    } else {
+        pkt[0] = cmd;
+        pktLen = (len < kGIPMaxPacket) ? len + 1 : kGIPMaxPacket;
+        memcpy(pkt + 1, bytes, pktLen - 1);
+    }
+    OSSafeReleaseNULL(map);
+
+    // ⚠️ Double-ACK watch: we ACK guide packets in-dext too (the controller
+    // needs it with no HID consumer attached). Host acks are logged above.
+    gipQueueWrite(ivars, pkt, pktLen);
+
+    if (action) {
+        CompleteReport(action, kIOReturnSuccess, len);
+    }
+    return kIOReturnSuccess;
 }
 
 // ---------------------------------------------------------------- USB completions
@@ -411,16 +498,21 @@ void IMPL(RazerWolverineDriver, ReadComplete)
 
         const uint8_t cmd = data[0];
         if (cmd == kGIPCmdInput && actualByteCount >= 18) {
-            gip_translate_input(data, &ivars->report, ivars->guideDown);
-            postReport(this, ivars, completionTimestamp);
-        } else if (cmd == kGIPCmdGuide && actualByteCount >= 5) {
-            ivars->guideDown = (data[4] & 0x01) != 0;
-            if (ivars->guideDown) {
-                ivars->report.buttons |= kBtnGuide;
-            } else {
-                ivars->report.buttons &= (uint16_t)~kBtnGuide;
-            }
-            postReport(this, ivars, completionTimestamp);
+            // Reframe to the standard Series X input report: keep the 4-byte
+            // header (length rewritten to the standard 14-byte payload) plus the
+            // first 14 payload bytes; the Wolverine's extended tail (suspected
+            // paddles) is dropped, same as a real Series X pad.
+            ivars->reportData[0] = kGIPCmdInput;
+            ivars->reportData[1] = data[1];   // flags
+            ivars->reportData[2] = data[2];   // sequence
+            ivars->reportData[3] = 0x0E;      // len: 14, not the Wolverine's 0x20
+            memcpy(ivars->reportData + 4, data + 4, 14);
+            postReport(this, ivars, completionTimestamp, 18);
+        } else if (cmd == kGIPCmdGuide && actualByteCount >= 6) {
+            // Forward the 0x07 packet verbatim — consumers track guide state
+            // from these themselves, as they do for real pads.
+            memcpy(ivars->reportData, data, 6);
+            postReport(this, ivars, completionTimestamp, 6);
         } else if (cmd == kGIPCmdAnnounce) {
             // The controller (re)announced itself — it booted after our init
             // burst (hot-plug race). Run the power-on sequence again.

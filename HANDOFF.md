@@ -120,7 +120,15 @@ encapsulation bar: no logic of its own, no logs, silently breaks on OS updates,
 and its state is smeared across boot policy, `/Library/Extensions`, and the
 kernel matching table. Parked, not deleted — it documents the personality format.
 
-**Active follow-ups, in order:**
+**Update 2026-07-05:** the dext (item 3 below) is built and working — see
+[`docs/DEXT_SESSION_2026-07-05.md`](docs/DEXT_SESSION_2026-07-05.md). The
+current active plan is [`plans/PLAN_STANDARD_IDENTITY.md`](plans/PLAN_STANDARD_IDENTITY.md):
+publish the Wolverine as a byte-for-byte clone of the HID surface Apple's
+`XboxGamepad.dext` gives a wired Xbox Series X pad (VID `0x045E`/PID `0x0B12`,
+GIP-passthrough descriptor), so gamecontrollerd/Steam/browsers adopt it
+natively. Implemented on branch `experimental/standard_identity` (v0.2.0).
+
+**Original follow-ups, in order (pre-dext, kept for context):**
 
 1. **Keyboard/mouse mapper** — see [`PLAN_KBM_MAPPER.md`](PLAN_KBM_MAPPER.md).
    Extend the Python driver to post CGEvents. Playable in days, needs only the

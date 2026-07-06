@@ -270,17 +270,25 @@ EOF
 
 ## Next steps (proposed order)
 
-1. Steam mapping (bug 2) — highest user value; likely quick win via Steam's
-   own remap UI persistence or an SDL mapping.
+**Superseded for bugs 2, 4, 6 (2026-07-05):** the active plan is
+[`plans/PLAN_STANDARD_IDENTITY.md`](../plans/PLAN_STANDARD_IDENTITY.md) —
+clone the Xbox Series X HID identity (Apple's own passthrough descriptor +
+Microsoft VID/PID) so gamecontrollerd adopts the pad and Steam/browsers get
+it via GCController. Implemented on `experimental/standard_identity` (v0.2.0);
+the decisive test is `wolverine.py --backend gc` (plan §5 step 4).
+
+1. ~~Steam mapping (bug 2)~~ → standard-identity plan.
 2. Sleep/wake re-init (bug 1) — check wake status code in logs, then either
-   power management or read-loop restart.
-3. Steam replug fight (bug 3) — try Steam controller-support toggles first.
+   power management or read-loop restart. Unaffected by the identity change.
+3. Steam replug fight (bug 3) — try Steam controller-support toggles first
+   (USB-layer fight; also unaffected by the identity change).
 4. Announce-miss retry (bug 5) — small, removes the "press a button after
    replug" quirk (that button press generates the input that flushes state;
    a proactive re-init should remove it).
-5. Rumble + setReport handling (bug 6) — first write-path feature; Steam
-   tests it directly.
-6. GameController adoption (bug 4) — archaeology; low priority.
+5. ~~Rumble + setReport handling (bug 6)~~ → `setReport` is now implemented
+   (forwards output reports 0x01/0x05 as GIP packets, logs everything); rumble
+   channel is open question §7.1 of the plan.
+6. ~~GameController adoption (bug 4)~~ → standard-identity plan (its whole point).
 7. Eventually Phase B: enroll ($99), real signing, `systemextensionsctl
    developer off`, `csrutil enable`, re-verify under Full Security
    (checklist in PLAN_DRIVERKIT_DEXT.md).
