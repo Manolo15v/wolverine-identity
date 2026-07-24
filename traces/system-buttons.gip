@@ -1,0 +1,27 @@
+# openwolverine-trace v1
+# name: system-buttons
+# captured: 2026-07-24T18:49:08-0400
+# device: 0x1532:0x0a43 bcdDevice=0x0036
+# interface: 0 ep_in=0x81 ep_out=0x01
+# host: macOS 25.5.0
+# script: Press the PROFILE button 3 times slowly. Then WAIT ~5 seconds doing nothing. Then press the SCREENSHOT button 3 times slowly.
+# why: Disambiguates payload byte 14. The menu-view-guide capture had five presses but only four packets, so one of profile/screenshot sends nothing over GIP — the 5s gap splits the trace so whichever cluster of events appears identifies itself by position. Repeating 3x each guards against a single missed press being read as silence.
+#
+# rx = device->host (what the dext's ReadComplete receives)
+# tx = host->device (what the dext's gipQueueWrite emits)
+# format: <dir> <t_seconds> <hex bytes>
+#
+# NOTE: capture stopped early via Ctrl-C
+#
+tx    0.000 05 20 01 01 00
+tx    0.002 0a 20 02 03 00 01 14
+tx    0.006 05 20 03 01 00
+rx    0.013 03 20 01 04 80 00 00 00
+rx    0.017 20 00 31 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rx   11.457 20 00 32 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rx   11.781 20 00 33 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rx   12.885 20 00 34 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rx   13.201 20 00 35 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rx   14.637 20 00 36 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rx   14.921 20 00 37 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rx   20.081 03 20 02 04 80 00 00 00

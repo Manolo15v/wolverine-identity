@@ -1,6 +1,56 @@
 # openwolverine — Handoff Document
 
-*Last updated: 2026-07-05*
+*Last updated: 2026-07-12*
+
+> **2026-07-12 — SIP re-enabled: dext no longer loads (diagnosed, conclusive).**
+> Symptom: controller powers on, Steam shows a connect/disconnect cycle.
+> Root cause: with SIP back on, kernelmanagerd rejects the ad-hoc-signed dext at
+> load — `Authenticating extension failed: Bad code signature` (EAUTH, errno 80)
+> at every boot since Jul 10 22:11. The dext never enters IOKit matching and
+> never ran a single line of code; `systemextensionsctl list` still says
+> `[activated enabled]` but that is sysextd metadata only, decoupled from the
+> kernel load. The Steam cycling is Steam's own built-in GIP/libusb driver
+> grabbing the unclaimed vendor-class device (open bug #3), not our dext dying.
+> Zero crash reports; the recent firmware update is a red herring for this bug.
+> Fix is deployment posture, not code: either return to Phase A (SIP off +
+> `systemextensionsctl developer on`) or do Phase B properly (Apple Developer
+> account, DriverKit provisioning profile, notarization).
+>
+> **Firmware update note (same day):** controller firmware updated via Synapse
+> on Windows (now bcdDevice `0x0036`); new firmware adds a mode toggled by a
+> button combo (LED blinks green). **Live-tested on the Mac with a log stream
+> (2026-07-12 12:21–12:24) — the combo works and switches the USB identity:**
+>
+> - **Default/GIP mode:** VID `0x1532` PID `0x0A43`, interfaces `ff/47/d0`
+>   (unchanged from before the firmware update — our dext's match is intact).
+> - **"Xbox"/PC mode:** re-enumerates as VID `0x1532` **PID `0x0A45`**, a
+>   composite device: one HID interface (class 3) + one **`ff/5d/01`
+>   interface — Microsoft XUSB/XInput**, i.e. Xbox-360-style PC mode, NOT a
+>   Microsoft-VID GIP identity. Apple's `XboxGamepad.dext` still ignores it
+>   (wrong VID and wrong protocol), and macOS has no XInput driver at all.
+> - The HID interface in PC mode is **keyboard + mouse + consumer + vendor**
+>   (report descriptor decoded from IOHIDFamily logs) — Razer's remap/Synapse
+>   surface, not a gamepad. That's why macOS popped the Keyboard Setup
+>   Assistant and GameController framework registered it as a `GCMouse`.
+>   The actual gamepad data lives on the XInput interface, invisible to macOS.
+> - **Steam behavior in both modes:** `steam_osx` claims the raw USB device
+>   itself (`setConfigurationGated: steam_osx selected configuration 1`) and
+>   then aborts endpoint `0x81` reads every ~2.5 s forever, adding/removing a
+>   virtual `Mouse-1` in the same rhythm — that loop IS the visible
+>   connect/disconnect cycle. Steam's built-in driver cannot complete the init
+>   handshake with this controller in either GIP or XInput mode.
+>
+> **Conclusion: no free native path exists.** Firmware modes give GIP (what
+> our dext speaks) or XInput (no macOS driver); neither gets adopted by Apple's
+> stack. The dext remains the right architecture; blocked only on signing
+> posture (see 2026-07-12 diagnosis above).
+>
+> **Decision (2026-07-12): run both tracks.** (A) Return to Phase A dev
+> posture now (recoveryOS → `csrutil disable` → boot → `systemextensionsctl
+> developer on`) to unblock development; (B) in parallel, enroll in the Apple
+> Developer Program and request the DriverKit + `com.apple.developer.driverkit.transport.usb`
+> entitlements (multi-day lead time), then replace the ad-hoc signature in
+> `driver/sign-dev.sh` with the real Team ID, notarize, and re-enable SIP.
 
 > **2026-07-05 — DriverKit dext MVP built and working.** The dext matches the
 > controller, speaks GIP, and publishes a HID gamepad (browser-verified

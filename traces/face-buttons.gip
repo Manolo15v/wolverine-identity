@@ -1,0 +1,26 @@
+# openwolverine-trace v1
+# name: face-buttons
+# captured: 2026-07-24T17:21:25-0400
+# device: 0x1532:0x0a43 bcdDevice=0x0036
+# interface: 0 ep_in=0x81 ep_out=0x01
+# host: macOS 25.5.0
+# script: Press and fully release, one at a time, pausing ~1s between: A, B, X, Y.
+# why: Byte 4 bit assignments (bit4 A, bit5 B, bit6 X, bit7 Y). Isolated presses make each bit unambiguous in the golden.
+#
+# rx = device->host (what the dext's ReadComplete receives)
+# tx = host->device (what the dext's gipQueueWrite emits)
+# format: <dir> <t_seconds> <hex bytes>
+#
+tx    0.000 05 20 01 01 00
+tx    0.002 0a 20 02 03 00 01 14
+tx    0.006 05 20 03 01 00
+rx    0.013 03 20 02 04 80 00 00 00
+rx    1.717 03 20 03 04 80 00 00 00
+rx    1.961 20 00 3a 20 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rx    2.145 20 00 3b 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rx    3.801 20 00 3c 20 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rx    4.017 20 00 3d 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rx    5.481 20 00 3e 20 80 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rx    5.697 20 00 3f 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rx    7.041 20 00 40 20 40 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rx    7.269 20 00 41 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00

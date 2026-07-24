@@ -1,0 +1,18 @@
+# openwolverine-trace v1
+# name: init
+# captured: 2026-07-24T17:18:19-0400
+# device: 0x1532:0x0a43 bcdDevice=0x0036
+# interface: 0 ep_in=0x81 ep_out=0x01
+# host: macOS 25.5.0
+# script: Nothing — leave the controller alone.
+# why: Boot handshake: power-on burst (tx), announce 0x02, status 0x03 heartbeat cadence, and any needs-ack packet at startup.
+#
+# rx = device->host (what the dext's ReadComplete receives)
+# tx = host->device (what the dext's gipQueueWrite emits)
+# format: <dir> <t_seconds> <hex bytes>
+#
+tx    0.000 05 20 01 01 00
+tx    0.002 0a 20 02 03 00 01 14
+tx    0.006 05 20 03 01 00
+rx    0.013 03 20 01 04 80 00 00 00
+rx    0.017 20 00 f9 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00

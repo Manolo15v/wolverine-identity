@@ -1,0 +1,18 @@
+# openwolverine-trace v1
+# name: idle
+# captured: 2026-07-24T17:11:21-0400
+# device: 0x1532:0x0a43 bcdDevice=0x0036
+# interface: 0 ep_in=0x81 ep_out=0x01
+# host: macOS 25.5.0
+# script: Nothing at all. Do not touch the controller.
+# why: Proves GIP only emits input reports on state *change*, and pins the 0x03 heartbeat interval. A replay harness needs to know silence is expected, not a hang.
+#
+# rx = device->host (what the dext's ReadComplete receives)
+# tx = host->device (what the dext's gipQueueWrite emits)
+# format: <dir> <t_seconds> <hex bytes>
+#
+tx    0.000 05 20 01 01 00
+tx    0.004 0a 20 02 03 00 01 14
+tx    0.008 05 20 03 01 00
+rx    0.015 03 20 11 04 80 00 00 00
+rx    2.963 03 20 13 04 80 00 00 00
