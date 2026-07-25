@@ -497,17 +497,29 @@ void IMPL(RazerWolverineDriver, ReadComplete)
         }
 
         const uint8_t cmd = data[0];
-        if (cmd == kGIPCmdInput && actualByteCount >= 18) {
-            // Reframe to the standard Series X input report: keep the 4-byte
-            // header (length rewritten to the standard 14-byte payload) plus the
-            // first 14 payload bytes; the Wolverine's extended tail (suspected
-            // paddles) is dropped, same as a real Series X pad.
+        if (cmd == kGIPCmdInput && actualByteCount >= 19) {
+            // Reframe to the real Series X input report: 4-byte header with the
+            // length rewritten to Series X's 15-byte payload, plus the first 15
+            // payload bytes. 19 bytes total = descriptor report 0x20 count 18
+            // (the body) + 1 report-ID byte.
+            //
+            // This size is not cosmetic: gamecontrollerd picks its decoder from
+            // the spoofed PID (0x0B12 = Series X) and silently discards any 0x20
+            // report that isn't 19 bytes. Publishing the One S 18-byte shape here
+            // is what made macOS adopt us as a GCXboxGamepad yet report no
+            // element values (see HIDReportDescriptor.h).
+            //
+            // Bonus: payload byte 14 (packet byte 18) carries Share, so Share
+            // *does* fit a faithful Series X clone — the old 14-byte framing is
+            // what dropped it. The Wolverine's remaining tail (payload bytes
+            // 15-31, always zero per traces/paddles.gip) is discarded, as a real
+            // pad has no equivalent.
             ivars->reportData[0] = kGIPCmdInput;
             ivars->reportData[1] = data[1];   // flags
             ivars->reportData[2] = data[2];   // sequence
-            ivars->reportData[3] = 0x0E;      // len: 14, not the Wolverine's 0x20
-            memcpy(ivars->reportData + 4, data + 4, 14);
-            postReport(this, ivars, completionTimestamp, 18);
+            ivars->reportData[3] = 0x0F;      // len: 15, not the Wolverine's 0x20
+            memcpy(ivars->reportData + 4, data + 4, 15);
+            postReport(this, ivars, completionTimestamp, 19);
         } else if (cmd == kGIPCmdGuide && actualByteCount >= 6) {
             // Forward the 0x07 packet verbatim — consumers track guide state
             // from these themselves, as they do for real pads.
