@@ -1,6 +1,11 @@
 # Session: Standard identity working — controller works natively on macOS
-> 2026-07-24 · branch: `experimental/standard_identity` · last commit: `ea92777: traces and skills`
-> Version at handoff: **0.2.3/10** (uncommitted)
+> 2026-07-24 · branch: `experimental/standard_identity` · last commit: `342fa4b`
+> Version at handoff: **0.2.3/10** — code committed; documentation uncommitted
+>
+> **Updated later the same evening:** the plan §5 checklist is now **complete** —
+> Steam, games, Share, replug and sleep/wake all pass (items 7-9, §8 of the session
+> doc), and Jul 5 bugs #1/#2/#3 are closed. One new cosmetic issue: Steam shows 0%
+> battery, which is expected and not a defect.
 
 ## Goal of this session
 
@@ -51,6 +56,31 @@ verification checklist (steps 2–8), which had never been run.
    materially wrong); `plans/PLAN_STANDARD_IDENTITY.md` appendix A corrected with
    the symbol-based extraction recipe. — [WRITTEN]
 
+7. **Completed the plan §5 checklist — Steam, games, Share, replug, sleep/wake.**
+   The user tested; each result was then corroborated against the dext's `os_log`,
+   Steam's own `logs/controller.txt`, and `pmset -g log`. Steam adopts the pad as
+   `Xbox Series X Controller` with SDL's built-in mapping and **stopped claiming the
+   raw USB device entirely** (zero raw detections after the dext worked, vs 23 in one
+   minute before); Hollow Knight plays unconfigured; a Share press created Steam's
+   screenshot store **0.4 s** later; replug recovers in ~40 ms of driver time; two
+   sleep/wake cycles recovered with the read loop never dying.
+   — [VERIFIED: `docs/SESSION_2026-07-24.md` §8, every claim with timestamps]
+
+8. **Closed Jul 5 bugs #1, #2 and #3 — none by writing code.** All three were
+   downstream of the pad not being natively adopted, and all three had a plausible
+   local fix queued that would have been **wasted work** (power management, an SDL
+   mapping string, a Steam settings toggle). Marked closed in
+   `docs/DEXT_SESSION_2026-07-05.md` with the reasoning.
+   — [VERIFIED from the same evidence as item 7]
+
+9. **Corrected `traces/README.md`.** Three claims had been invalidated by the
+   descriptor fix: the golden framing rule (18 B/`0x0e`/14 payload → 19/`0x0f`/15),
+   the "extended payload tail is unreachable" gap, and the Share conclusion — which
+   is now an explicit **retraction** rather than a silent edit, because the reasoning
+   error is the valuable part. Also amended: the `0x03` heartbeat cadence is **not a
+   hardware constant** (silent with no consumer; exactly 20.1 s with one), and capture
+   now requires unloading the dext. — [WRITTEN]
+
 ### The descriptor bug, in one paragraph (the key insight of the session)
 
 `PLAN_STANDARD_IDENTITY.md` located Apple's four report descriptors by searching
@@ -74,12 +104,12 @@ guide button (and the macOS Game Overlay long-press) worked while nothing else d
 
 ## Current state
 
-- **Repo state: uncommitted.** Modified: `HANDOFF.md`,
-  `driver/WolverineApp/Info.plist`, `driver/WolverineDriver/HIDReportDescriptor.h`,
-  `driver/WolverineDriver/Info.plist`,
-  `driver/WolverineDriver/RazerWolverineDriver.cpp`,
-  `plans/PLAN_STANDARD_IDENTITY.md`. Untracked: `docs/SESSION_2026-07-24.md`,
-  `claude/handoffs/` (this file).
+- **Repo state: all documentation work is uncommitted.** The code fix
+  (`HIDReportDescriptor.h`, `RazerWolverineDriver.cpp`, both `Info.plist`s) plus
+  `plans/PLAN_STANDARD_IDENTITY.md` were committed as `342fa4b`. Modified since:
+  `HANDOFF.md`, `docs/SESSION_2026-07-24.md`, `docs/DEXT_SESSION_2026-07-05.md`,
+  `traces/README.md`, and this file. Run `git status` to confirm before committing —
+  this list is a snapshot.
 - **Tests:** no test suite exists in this project. Verification is manual +
   `debug/` scripts + the `traces/` corpus.
 - **Build:** `cd driver && xcodebuild -project OpenWolverine.xcodeproj -scheme
@@ -101,16 +131,30 @@ guide button (and the macOS Game Overlay long-press) worked while nothing else d
   **nothing at all** during Safari's vibration test. `GCDeviceHaptics` is non-nil
   but has no channel behind it. Likely true of real wired Xbox pads too; Apple's
   haptic graphs are probably for Bluetooth.
-- **Steam: never tested this session** (plan §6).
-- **Share / screenshot button: not confirmed.** It *should* now work — the 15-byte
-  payload includes packet byte 18 where `traces/README.md` located Share, and
-  `Button Share` is in the `GCXboxGamepad` element list. Untested by a press.
-- **Replug / sleep-wake regressions: not tested** (plan §8). Sleep/wake was already
-  a known-broken bug (#1) from the Jul 5 session.
+- **Steam shows 0% battery — cosmetic, accept it.** This pad is wired-only and has
+  **no battery**. GIP carries device state in the `0x03` status packet (all 251
+  captured are the byte-identical `03 20 <seq> 04 80 00 00 00`), but Apple's
+  descriptor declares no report ID for `0x03` and no HID battery usage, so battery
+  state cannot cross the HID boundary. gamecontrollerd most likely creates a battery
+  object for every `GCXboxGamepad` and defaults it to `0.0`. **Same structural gap as
+  rumble** — see session doc §8.6, which also notes the one cheap confirmation left
+  (`GCController.current.battery`).
+- **Deep sleep on battery / multi-hour lid-closed sleep: untested.** Two short
+  sleep/wake cycles on AC pass (one a DarkWake). If a longer sleep does tear the USB
+  nub down, the replug path recovers anyway, so the risk is bounded.
+- **End-to-end Share *image* capture inside a running game: not separately verified.**
+  The press provably reaches Steam and Steam acts on it (screenshot store created
+  0.4 s later), but no `.jpg` persisted and Steam filed it under a non-foreground app.
 - `sudo log config --subsystem com.apple.gamecontroller --mode "level:debug"` never
   took effect — `log config` requires root and the attempt failed with
   `sudo: a terminal is required to read the password`. Apple's per-report decode
   reasoning was never obtained (turned out to be unnecessary).
+
+### ✅ No longer in this list (tested and passing, 2026-07-24 evening)
+
+**Steam**, the **Share button**, **replug**, and **sleep/wake** were all listed here
+as untested and all now pass — session doc §8. Jul 5 bugs **#1, #2, #3** closed with
+them, none by dedicated work.
 
 ## Dead ends (don't repeat these)
 
@@ -145,23 +189,33 @@ guide button (and the macOS Game Overlay long-press) worked while nothing else d
 
 ## Next steps
 
-1. **Test Steam** (plan §6) — the north-star goal ("play native Mac/Steam games").
-   Delete any old manual controller config for this pad in Steam first, then check
-   it appears as an Xbox controller with correct glyphs. Expect it to work, since
-   Steam uses `GCController` on macOS (SDL explicitly stands down for wired Xbox
-   pads — see plan §1) and Safari already works. If Steam fights at the USB layer
-   (known bug #3: `steam_osx` claims the raw device and aborts endpoint reads every
-   ~2.5 s), try Steam Settings → Controller → disable Xbox controller support.
-2. **Confirm the Share button** — press the screenshot button and check for
-   `Button Share` in a frontmost consumer. If it registers, update
-   `traces/README.md`, whose conclusion *"the dext discarding packet byte 18 is
-   faithful to the standard identity, not a defect"* is now **wrong** (it was based
-   on the mislabelled 14-byte payload; a real Series X carries 15).
-3. **Commit the work.** Six modified files + `docs/SESSION_2026-07-24.md` + this
-   handoff. Suggested message: `standard identity: fix Series X descriptor variant
+~~1. Test Steam~~ **✅ done** — adopted as `Xbox Series X Controller` via SDL's
+built-in mapping; Hollow Knight plays; no Steam setting had to be changed (our
+exclusive `Open` of interface 0 was enough to stop `steam_osx` claiming the device).
+§8.1–8.2.
+
+~~2. Confirm the Share button~~ **✅ done** — confirmed, and `traces/README.md`
+corrected (the wrong conclusion is now an explicit retraction, kept because the
+reasoning error is instructive). §8.3.
+
+~~4. Regression pass~~ **✅ done** — replug ×2 and sleep/wake ×2. §8.4–8.5.
+
+**Remaining, in order:**
+
+1. **Commit the work.** This is now the only thing standing between a working
+   driver and a recorded one. Everything is uncommitted; see Current state.
+   Suggested message: `standard identity: fix Series X descriptor variant
    (95 12, 19-byte report)`.
-4. **Regression pass** (plan §8): replug recovery, unplug teardown, sleep/wake.
-5. **Decide on rumble** (needs user input — see below).
+2. **Decide on rumble** (needs user input — see Open questions). Recommendation
+   unchanged: accept losing it.
+3. **Decide whether to merge to `main`.** Steam is verified, which was the
+   precondition set in the last handoff, so this is now actionable.
+4. **Optional, one cheap check:** read `GCController.current.battery` to confirm the
+   0% reading originates in gamecontrollerd rather than Steam's rendering. Battery is
+   a static device property, so unlike input a CLI can probably read it (§8.6).
+5. **The `README.md` at the repo root is empty (0 bytes).** The project now works
+   end-to-end and has no front door — the four `plans/`, two `docs/` sessions, and
+   `HANDOFF.md` are all internal narrative. Worth writing before this context fades.
 6. **Eventually restore SIP** — the machine is in Phase A dev posture. Phase B
    checklist is in `plans/PLAN_DRIVERKIT_DEXT.md`. Note the dext is ad-hoc signed,
    so it will **stop loading** the moment SIP is re-enabled (that was the Jul 12
@@ -216,8 +270,12 @@ happens, so no interfaces exist for the HID personality to match).
    for games using `GCDeviceHaptics`; (b) add a vendor output report — breaks
    byte-exactness and gamecontrollerd still wouldn't use it; (c) accept no rumble.
    Recommendation: accept (c) for now, revisit after Steam is confirmed.
-2. **Commit + branch strategy** — work sits uncommitted on
-   `experimental/standard_identity`. Merge to `main` once Steam is verified?
+2. **Commit + branch strategy — now actionable.** The precondition set here ("merge
+   once Steam is verified") **has been met**: Steam works, games work, regressions
+   pass. `experimental/standard_identity` is no longer experimental in any meaningful
+   sense — it is the working driver, and `main` still holds a version that cannot even
+   load. Merging it is the recommendation. Decide whether to squash the session's
+   history or preserve the descriptor-bug narrative in the log.
 3. **Elite V2 identity for paddles** — plan §8 proposed switching to PID `0x0B00`
    to expose paddles. Now known to be **the same `95 11` 18-byte shape as One S**,
    *smaller* than Series X's, so it would gain nothing for paddles. Also moot:

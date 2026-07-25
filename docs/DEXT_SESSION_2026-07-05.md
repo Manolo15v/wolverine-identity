@@ -220,34 +220,49 @@ EOF
 
 ## Known bugs / open issues (next session's worklist)
 
-1. **Sleep/wake: controller not re-detected after laptop sleep; needs replug.**
-   Hypothesis: USB suspend/resume — our dext has no power management. The read
-   loop probably dies with an abort status on suspend (we deliberately don't
-   re-arm on error) and nothing re-inits on resume. Options: adopt
-   `SetPowerState` / power-management registration; or detect resume via read
-   failure status + re-arm with retry; check what status code arrives on wake
-   (log will show `read completed with status 0x…`).
+> **✅ Bugs 1, 2 and 3 are all CLOSED as of 2026-07-24, none by dedicated work.**
+> All three were downstream consequences of the pad not being adopted natively by
+> `gamecontrollerd`. Once the standard-identity clone worked (and its report
+> descriptor was corrected), they disappeared together. Evidence:
+> [`SESSION_2026-07-24.md`](SESSION_2026-07-24.md) §8.1 and §8.5.
+>
+> The transferable lesson: **three separately-triaged bugs with three separate
+> proposed fixes were one root cause.** Each had a plausible local remedy (power
+> management, an SDL mapping string, a Steam settings toggle) and every one of
+> those would have been wasted work. Worth pausing on before writing a targeted fix
+> for a symptom that sits downstream of a known-broken foundation.
 
-2. **Steam mapping wrong.** Steam (SDL) sees a generic HID gamepad and guesses
-   a layout that doesn't match ours (physical A/B/X/Y vs what Steam reads is
-   scrambled). Options, in rough order of preference:
-   (a) ship an SDL gamecontroller mapping string / let the user map once in
-   Steam's UI (their manual config already "worked" — persistence unclear);
-   (b) reorder our descriptor/buttons to SDL's expected generic-gamepad shape;
-   (c) investigate what layout SDL's HIDAPI heuristics expect for
-   usage-page-1/usage-5 devices with 15 buttons + hat.
+1. ~~**Sleep/wake: controller not re-detected after laptop sleep; needs replug.**~~
+   **CLOSED 2026-07-24 — does not reproduce on v0.2.3.** Two sleep/wake cycles
+   recovered with no replug, ~2-5 s after wake. The hypothesis below was wrong in
+   both halves: the read loop does **not** die (no `Stop`/`free`/`read completed`
+   across either cycle — the USB nub survives), and recovery comes from the
+   **announce→re-init path added as fix 6 this session**, which was written for the
+   hot-plug race and covers suspend/resume for free. `SetPowerState` was never
+   needed — **do not implement it speculatively.** Untested: deep sleep on battery
+   and multi-hour lid-closed sleep; if those do tear the nub down, the replug path
+   (§8.4) recovers anyway. Original hypothesis, kept for the record: *USB
+   suspend/resume — our dext has no power management. The read loop probably dies
+   with an abort status on suspend and nothing re-inits on resume.*
 
-3. **Steam fights the driver on replug.** With Steam open, replug → Steam
-   shows "Xbox 360/XInput controller" with a connect/disconnect loop, and the
-   pad disappears from the browser too. Explanation: Steam's built-in
-   controller support includes a raw libusb GIP driver; on hot-plug it races
-   us for interface 0 (it knows the Razer VID/PID as an Xbox-style pad). Our
-   dext should win kernel matching, but Steam claiming the *device* via
-   IOUSBHost user client can still disrupt. Mitigations to try: disable
-   "Xbox controller support"/third-party support toggles in Steam →
-   Settings → Controller; or investigate whether our exclusive Open of
-   interface 0 is enough and the loop is purely Steam-side UI. Not a browser
-   config issue — the loop starves the HID device of input.
+2. ~~**Steam mapping wrong.**~~ **CLOSED 2026-07-24.** Steam no longer guesses a
+   layout, because it no longer sees a generic HID gamepad — it reaches us through
+   the GameController framework and applies **SDL's built-in `Xbox Series X
+   Controller` mapping**. None of the three options below were needed: no mapping
+   string to ship, no descriptor reordering, no HIDAPI heuristics to reverse. Note
+   Steam logs the pad as PID **`0x0b13`** (SDL's synthetic *Bluetooth* Series X PID),
+   not the `0x0b12` we advertise — see §8.1 before treating that as a bug.
+
+3. ~~**Steam fights the driver on replug.**~~ **CLOSED 2026-07-24 — our exclusive
+   `Open` of interface 0 was sufficient**, which was one of the two possibilities
+   guessed below. With the dext holding interface 0, `steam_osx` cannot claim the
+   raw device at all: Steam's `controller.txt` shows **zero** Razer raw-USB
+   detections after the dext started working (against 23 in one minute beforehand,
+   the ~2.5 s connect/disconnect loop) and exactly **one** clean
+   `Xbox Series X Controller` detection per attach. **No Steam setting had to be
+   changed** — leave "Xbox controller support" enabled. Corollary: the same
+   exclusivity blocks `debug/capture_trace.py`, so unload the dext before capturing
+   traces.
 
 4. **GameController framework doesn't adopt the pad** (`GCController.controllers()`
    empty while hidutil sees it). Generic HID gamepads are supposed to be

@@ -41,7 +41,23 @@
 > Also: **this pad does not enumerate until woken** — press a button after
 > plugging in, or you will misdiagnose it as a cable fault.
 >
-> Not yet tested: **Steam**, Share button, replug/sleep regressions.
+> **✅ Testing complete — the plan's §5 checklist fully passes** (`docs/SESSION_2026-07-24.md` §8):
+> **Steam** adopts it as an `Xbox Series X Controller` using SDL's built-in mapping;
+> **Hollow Knight plays** with no configuration; the **Share button** drives Steam's
+> screenshot path (confirmed 0.4 s after the press); **replug** tears down and
+> recovers cleanly twice (~40 ms of driver time); and **two sleep/wake cycles
+> recovered with no replug at all.**
+>
+> **Three previously-open bugs closed as a side effect, none by dedicated work** —
+> Jul 5 #1 (sleep/wake needed a replug), #2 (Steam mapping wrong), #3 (Steam fought
+> us for the USB device). All were downstream of the pad not being natively adopted.
+> Each had a plausible local fix queued (power management, an SDL mapping string, a
+> Steam settings toggle) and **all three would have been wasted work.**
+>
+> Known cosmetic issue: **Steam shows 0% battery.** Expected, not a defect — this pad
+> is wired-only and has no battery, and GIP's `0x03` status packet has no report ID in
+> Apple's descriptor, so battery state cannot cross the HID boundary. Same structural
+> gap as rumble. Accept it; see §8.6.
 
 > **2026-07-24 (superseded within the same session) — dext deployed, one gap left.**
 >
@@ -197,16 +213,37 @@ GIP packet: `[command, flags, sequence, payload_len, ...payload]`.
 - **Init that works**: send power-on `05 20 <seq> 01 00` on the OUT endpoint;
   input reports start flowing. (We also send an xpad-style LED-on quirk packet;
   probably unnecessary but harmless.)
-- **Input report `0x20`**: this controller sends a 32-byte payload (extended vs
-  the standard 14). First 14 payload bytes follow the standard GIP layout:
+- **Input report `0x20`**: this controller sends a 32-byte payload. A real Xbox
+  **Series X** pad carries **15** payload bytes (not 14 — that is the Xbox One S and
+  Elite V2 shape; getting this backwards was the 2026-07-24 bug). The first 15 follow
+  the standard GIP layout:
   - byte 4: bit2 Menu, bit3 View, bit4 A, bit5 B, bit6 X, bit7 Y *(A/B/X/Y verified)*
   - byte 5: bit0-3 D-pad U/D/L/R *(verified incl. diagonals)*, bit4 LB, bit5 RB, bit6 L3, bit7 R3
-  - bytes 6-9: LT, RT — uint16 LE, 0..1023
-  - bytes 10-17: LX, LY, RX, RY — int16 LE
-- **Guide button** arrives as a separate `0x07` packet (needs ACK; ACK logic implemented).
+  - bytes 6-9: LT, RT — uint16 LE, 0..1023 *(verified, dense coverage)*
+  - bytes 10-17: LX, LY, RX, RY — int16 LE *(verified, full scale, rests at exactly 0 — no drift)*
+  - byte 18 bit0: **Share / screenshot** *(verified; works end-to-end into Steam since v0.2.3)*
+  - bytes 19-35: **always zero** *(verified — paddles are NOT here)*
+- **Guide button** arrives as a separate 6-byte `0x07` packet.
+  > **⚠️ Corrected: it does NOT request an ACK on this firmware** (`bcdDevice=0x0036`).
+  > Both captured guide packets have flags `0x20` — `kGIPFlagNeedsAck` (`0x10`) is
+  > clear, and **no packet in the entire trace corpus sets it.** Our `gipSendAck` path
+  > is therefore unreachable by real traffic (not wrong — just unverifiable except by
+  > synthetic input). `gamecontrollerd` *does* host-ACK guide packets, with bytes
+  > identical to ours. See `traces/README.md`.
 - **`0x03`** = status/heartbeat. Unknown commands are hex-dumped in the TUI.
-- Payload bytes 14-31 were all zero during our capture — the M1/M2 paddles were
-  either not pressed or map to standard buttons. **Not yet mapped.**
+  **Cadence is not a hardware constant**: silent after two packets when nothing has
+  powered the pad on, but exactly **every 20.1 s** once a host consumer
+  (`gamecontrollerd`) has. Never treat either as a watchdog threshold. The payload is a
+  constant `80 00 00 00` — it carries no varying battery telemetry, and it cannot reach
+  macOS anyway (no report ID for `0x03` in Apple's descriptor), which is why Steam
+  shows 0% battery.
+- ~~Payload bytes 14-31 were all zero during our capture — the M1/M2 paddles were
+  either not pressed or map to standard buttons. **Not yet mapped.**~~
+  **RESOLVED:** payload byte 14 (= packet byte 18) is **Share**, and **paddles are
+  onboard remaps of standard buttons**, configured in Synapse on Windows — they arrive
+  as ordinary face-button bits and need no driver work at all. The **profile button
+  emits no GIP traffic whatsoever** and is unobservable by any driver. See
+  `traces/README.md` (`paddles.gip`, `system-buttons.gip`).
 
 ## 6. How to run
 
@@ -271,10 +308,23 @@ natively. Implemented on branch `experimental/standard_identity` (v0.2.0).
    uninstall`). Needs the $99 account, DriverKit + USB transport entitlement
    requests (development requests are routinely granted), full Xcode, and weeks
    of work. The Python code is the protocol reference.
-4. **Still-valid smaller items** from the original list: map the M1/M2 paddles
-   (`--raw` + diff packets, payload bytes 14-31 suspect), rumble output (GIP
-   command `0x09` — first write-path feature, useful to prove before any port),
-   hot-plug re-attach, battery/status decoding from `0x03`.
+4. ~~**Still-valid smaller items:** map the M1/M2 paddles (payload bytes 14-31
+   suspect), rumble output (GIP `0x09`), hot-plug re-attach, battery/status decoding
+   from `0x03`.~~ **ALL FOUR ARE NOW SETTLED — nothing here is actionable:**
+   - **Paddles** — no work needed. They are onboard remaps of standard buttons
+     (Synapse on Windows) and already pass through as face-button bits. Not in the
+     extended payload at all.
+   - **Rumble** — **impossible** under the standard identity. GIP `0x09` has no report
+     ID in Apple's Series X descriptor. Structural, not unimplemented (§ top banner).
+   - **Hot-plug re-attach** — ✅ works, verified twice, plus two sleep/wake cycles.
+   - **Battery/status from `0x03`** — **impossible** for the same reason as rumble: no
+     report ID for `0x03`. This is why Steam shows 0% battery. Moot regardless, since
+     this pad is wired and has no battery.
+
+   Two of the four turned out to be **structurally impossible** rather than merely
+   undone, and both for the identical reason. That is the useful generalization: a GIP
+   command absent from Apple's four report IDs (`0x01`, `0x05`, `0x07`, `0x20`) cannot
+   cross the HID boundary, so no amount of driver work will deliver it.
 5. **Parked:** RGB/Chroma control (needs Wireshark captures from a Windows
    machine running Synapse); Karabiner-VirtualHIDDevice route (investigated —
    their dext only implements keyboards and pointing devices, not gamepads).
@@ -284,9 +334,23 @@ natively. Implemented on branch `experimental/standard_identity` (v0.2.0).
 - macOS's native GIP driver left the device alone this time, but an OS update
   could change that — the `gc` backend is the guaranteed fallback, and
   `sudo .venv/bin/python wolverine.py --backend usb` is the escape hatch.
-- Wolverine paddle behavior may depend on onboard profiles configured via
-  Synapse on Windows (paddles might be mirrors of standard buttons by default).
+- ~~Wolverine paddle behavior may depend on onboard profiles configured via
+  Synapse on Windows (paddles might be mirrors of standard buttons by default).~~
+  **CONFIRMED exactly as hypothesized (2026-07-24, `traces/paddles.gip`):** of six
+  paddles pressed, only two emitted anything and both reported as `b4=0x40` — the **X
+  button**. Paddles are onboard remaps; the extended tail stayed zero throughout.
+  Consequence: **assigning the other four is a Synapse task on Windows, not an
+  openwolverine task.** Which two of M1-M6 are bound to X is still unknown and is of
+  documentation-only value.
 - Firmware updates still require a Windows PC (Razer tooling).
+- **The dext now holds interface 0 exclusively, which blocks every other userspace
+  claimant.** That is what stopped Steam's raw driver from fighting us, but it also
+  blocks `debug/capture_trace.py` — unload the dext before capturing new traces.
+- **Ad-hoc signing means the dext stops loading the moment SIP is re-enabled.** The
+  machine is in Phase A dev posture (SIP disabled + `systemextensionsctl developer
+  on`). This is the single largest fragility in the current setup: the driver works
+  today only because the machine is deliberately insecure. Phase B (Developer ID +
+  DriverKit entitlements + notarization) is unstarted.
 
 ## 9. References
 

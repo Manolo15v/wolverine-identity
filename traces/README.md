@@ -43,10 +43,17 @@ If a future trace disagrees with an old golden, check this line first.
 ## What the goldens may and may not assert
 
 **Assert mechanical reframing only — bytes out for bytes in.** Example: an `rx`
-line with command `0x20` and ≥18 bytes must produce an 18-byte HID report whose
-header is `20 <flags> <seq> 0e` followed by the first 14 payload bytes verbatim
+line with command `0x20` and ≥19 bytes must produce a **19**-byte HID report whose
+header is `20 <flags> <seq> 0f` followed by the first **15** payload bytes verbatim
 (`driver/WolverineDriver/RazerWolverineDriver.cpp:505-510`). That is auditable
 by reading five lines of code.
+
+> **Corrected 2026-07-24 (v0.2.3).** This read 18 bytes / `0x0e` / 14 payload
+> bytes, matching the driver at the time. That framing was a **bug**: it was the
+> Xbox One S report shape published under a Series X PID, so gamecontrollerd
+> discarded every `0x20` report and no input reached macOS. See
+> [`../docs/SESSION_2026-07-24.md`](../docs/SESSION_2026-07-24.md) §7. Any golden
+> generated against the old shape is invalid — regenerate it.
 
 **Never golden semantics** — "bit 4 means A", "LY is inverted", "this is a
 diagonal". Those come from a human watching a screen while pressing a button,
@@ -116,6 +123,16 @@ captures (3 s, 8 s, 15 s) the controller sent exactly **two** status packets —
 one ~15 ms after our power-on burst, one at ~2.5-3.0 s — then went completely
 silent for the rest of the window. Silence is the normal idle state, not a hang
 or a dropped pipe.
+
+> **Amended 2026-07-24: the cadence depends on who is driving the pad, so this is
+> not a hardware constant.** The captures above ran with **no host consumer** —
+> only `capture_trace.py`. With `gamecontrollerd` having adopted the pad and powered
+> it on, `0x03` arrives **every 20.1 s, metronomically** (251 packets over a
+> 90-minute dext log; every interval 20.1 s bar one 382.6 s gap spanning a replug
+> and two sleep cycles). So: silence is normal when nothing has powered the device
+> on, and a 20.1 s beat is normal when something has. **A watchdog keyed to either
+> figure would misfire in the other state** — which is why `ReadComplete` must stay
+> armed through arbitrary silence regardless.
 
 That matters for the dext: `ReadComplete` must stay armed through arbitrarily
 long silence and must never gain a watchdog that reads a quiet pipe as failure.
@@ -274,14 +291,18 @@ rx 3.041  20 00 02 20 | 00 00 00 00 00 00 00 00 00 00 00 00 00 00 | 01 00 00 ...
                         ^--------- payload bytes 0-13 ---------^   ^^ payload byte 14
 ```
 
-This is the first non-zero extended tail in the corpus, and it matters
-architecturally: **the dext deliberately drops everything from payload byte 14
-onward** (`:509` copies only 14 payload bytes, rewriting the declared length to
-`0x0E` to match a real Series X pad). That was a reasonable choice when the tail
-was believed to be always-zero. It is now a confirmed functional gap — whatever
-control this is cannot reach the host under the standard-identity design, because
-Apple's report descriptor declares report `0x20` with report count 17 (1 ID byte
-+ 17 = 18 bytes = 4-byte header + 14 payload), leaving no room for it.
+This is the first non-zero extended tail in the corpus, and at capture time it
+looked architecturally significant: the dext then dropped everything from payload
+byte 14 onward, so this control could not reach the host.
+
+> **✅ Resolved 2026-07-24 (v0.2.3) — this is the Share button, and it now works.**
+> The premise above was wrong. Apple's Series X descriptor declares report `0x20`
+> with count **`0x12`** (19 bytes = 4-byte header + **15** payload), not `0x11`/18/14
+> — the project had extracted the wrong variant and was publishing One S's shape.
+> Payload byte 14 is *inside* a real Series X report, and once the dext was fixed to
+> forward 15 payload bytes, **a Share press reached Steam and triggered its
+> screenshot path within 0.4 s** ([`../docs/SESSION_2026-07-24.md`](../docs/SESSION_2026-07-24.md)
+> §8.3). SDL exposes it as `misc1`. There is no functional gap here.
 
 **At least one physical button sends nothing at all over GIP.** The person who
 made this capture pressed five controls in order — profile, screenshot, Menu,
@@ -312,13 +333,27 @@ Three presses, three events, exact match. So:
   over this transport.
 - **Share / screenshot button: packet byte 18 bit 0 (payload byte 14 bit 0).**
 
-The Share attribution has a satisfying consequence: a real Xbox Series X pad also
-reports Share in the extended payload, and Apple's descriptor has no room for it
-(report `0x20`, count 17 → 14 payload bytes). So macOS drops Share for genuine
-Xbox pads too. **The dext discarding packet byte 18 is faithful to the standard
-identity, not a defect** — Share is simply not expressible under a byte-exact
-Series X clone. Exposing it would require a supplementary vendor report or giving
-up the clone.
+> **⚠️ RETRACTED 2026-07-24.** This paragraph used to conclude: *"a real Xbox
+> Series X pad also reports Share in the extended payload, and Apple's descriptor
+> has no room for it (report `0x20`, count 17 → 14 payload bytes) … the dext
+> discarding packet byte 18 is faithful to the standard identity, not a defect."*
+> **Every part of that is wrong.** Apple's Series X descriptor declares count
+> **`0x12`** — 19 bytes, **15** payload bytes — so packet byte 18 fits, and a real
+> Series X pad does deliver Share. The dext was discarding it because the project
+> had extracted the **Xbox One S** descriptor and mislabelled it Series X. Fixed in
+> v0.2.3; **Share now works end-to-end into Steam**
+> ([`../docs/SESSION_2026-07-24.md`](../docs/SESSION_2026-07-24.md) §7, §8.3).
+>
+> **The lesson is worth more than the fact.** A dropped byte was rationalized as
+> *fidelity to the clone* on the strength of a descriptor byte nobody had verified
+> against the symbol table. That reasoning was self-sealing: it explained the
+> missing control so satisfyingly that it removed the motive to check. When a
+> "faithful by design" argument happens to excuse a missing feature, verify the
+> premise — here, one `nm | grep DeviceDescriptor` would have settled it.
+
+Share is a normal, working control under the byte-exact Series X clone. No
+supplementary vendor report is needed, and nothing about the clone has to be given
+up to expose it.
 
 **The paddle question, open since 2026-07-04, is closed: paddles are not in the
 extended payload, and they need no driver work.** `paddles.gip` captured six
@@ -376,6 +411,14 @@ a silently useless corpus:
 
 - **Steam running** — `steam_osx` claims the raw device and aborts endpoint
   reads every ~2.5 s (HANDOFF, 2026-07-12). Quit Steam fully.
+
+> **Also expect to have to unload the dext, as of 2026-07-24.** Capture claims
+> interface 0 via libusb, and a loaded, matched dext holds that interface with an
+> exclusive `Open`. That exclusivity is what stopped Steam's raw driver from
+> claiming the device (`../docs/SESSION_2026-07-24.md` §8.1), and it applies to our
+> own capture tool for the same reason. The whole corpus was captured before the
+> dext was loading, so this had not come up. If capture fails to claim the
+> interface, `systemextensionsctl uninstall` the dext first — don't debug pyusb.
 - **Controller in XInput/PC mode** (PID `0x0a45`) — gamepad data moves to an
   `ff/5d/01` interface that neither macOS nor our dext reads. Use the firmware
   button combo to return to default GIP mode (PID `0x0a43`).
