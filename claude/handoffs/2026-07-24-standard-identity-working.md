@@ -122,15 +122,23 @@ guide button (and the macOS Game Overlay long-press) worked while nothing else d
 
 ## What doesn't work
 
-- **Rumble / vibration — does not work, and is structurally impossible under this
-  identity.** Apple's Series X descriptor declares only output reports `0x01`
-  (GIP ack, 13 B) and `0x05` (GIP power, 5 B). **GIP rumble is command `0x09` and
-  has no report ID**, so gamecontrollerd cannot express it. Proof: across the
-  whole v0.2.3 session there is exactly **one** `setReport` call —
-  `setReport type=1 id=0x05 len=5 data=05 20 01 01 00` (the power-on) — and
-  **nothing at all** during Safari's vibration test. `GCDeviceHaptics` is non-nil
-  but has no channel behind it. Likely true of real wired Xbox pads too; Apple's
-  haptic graphs are probably for Bluetooth.
+- **Rumble / vibration — games can't drive it under this identity, but the pad DOES
+  rumble and we can.** Apple's Series X descriptor declares only output reports
+  `0x01` (GIP ack, 13 B) and `0x05` (GIP power, 5 B); **GIP rumble is command `0x09`
+  and has no report ID**, so gamecontrollerd cannot express it. Proof: exactly **one**
+  `setReport` call across the whole v0.2.3 session (the `0x05` power-on) and nothing
+  at all during Safari's vibration test. `GCDeviceHaptics` is non-nil with no channel
+  behind it.
+  > **Updated later the same evening — the stronger claim ("structurally impossible")
+  > was wrong.** `debug/rumble_test.py` rumbled all four motors over wired GIP,
+  > by hand. Apple's `XboxHIDDevice::setReport` turns out to be a **blind relay** with
+  > no rumble logic, so the transport was always willing — only the macOS-side path is
+  > missing. Apple's Xbox **360** path *does* accept rumble (report ID 0, 8 bytes),
+  > which is the single route to game-driven rumble. Smallest win: add `0x09` to our
+  > `setReport` whitelist (`RazerWolverineDriver.cpp:444`), no descriptor change.
+  > **Blocked on one unknown: what stops a running rumble** — that probe is the one
+  > that failed (pad dropped off the bus, `Errno 19`). Resolve with
+  > `rumble_test.py --followup`. Full detail: session doc §6.1-6.3.
 - **Steam shows 0% battery — cosmetic, accept it.** This pad is wired-only and has
   **no battery**. GIP carries device state in the `0x03` status packet (all 251
   captured are the byte-identical `03 20 <seq> 04 80 00 00 00`), but Apple's
@@ -208,7 +216,7 @@ reasoning error is instructive). §8.3.
    (95 12, 19-byte report)`.
 2. **Decide on rumble** (needs user input — see Open questions). Recommendation
    unchanged: accept losing it.
-3. **Decide whether to merge to `main`.** Steam is verified, which was the
+~~3. Decide whether to merge to `main`.~~ **✅ done** Steam is verified, which was the
    precondition set in the last handoff, so this is now actionable.
 4. **Optional, one cheap check:** read `GCController.current.battery` to confirm the
    0% reading originates in gamecontrollerd rather than Steam's rendering. Battery is
@@ -261,6 +269,33 @@ happens, so no interfaces exist for the HID personality to match).
   the new one. Check with `ioreg -c IOUserServer | grep -i wolverine`. Fix:
   `sudo kill <pid>` of the old `_driverkit` process. This also clears wedged
   `terminating for uninstall` entries from `systemextensionsctl list`.
+
+### A THIRD deployment failure with a DIFFERENT symptom (found 2026-07-24 evening)
+
+**Symptom: the controller cycles on and off the bus every ~2 s** —
+`terminateDevice … hardware port disabled` alternating with
+`enumerateDeviceComplete`. It reads like a failing cable or dying hardware. It is
+not.
+
+Cause: a wedged `uninstall` whose dext processes stayed alive, **plus** repeated
+launches of `WolverineApp` (which auto-activates on `.onAppear`) each adding another
+instance — ending at **four** live `_driverkit` processes and **four**
+`IOUserServer`s under one `IOUserServerName`, all fighting over one device. **It
+accelerates with instance count** (1 terminate/min → 33/min over ~45 min), which is
+how you tell it from hardware: a bad cable doesn't accelerate.
+
+```bash
+ps -axo pid,user,comm | grep SystemExtensions.*WolverineDriver            # expect 1
+ioreg -c IOUserServer | grep -c 'IOUserServerName" = "com.openwolverine'  # expect 1
+```
+
+Fix: **quit `WolverineApp` first**, then `sudo kill` every stale `_driverkit` PID,
+then verify the loop stopped before relaunching.
+
+**This cost three wrong hypotheses** (cable, rumble amplitude, Steam) while it was
+mis-attributed to the rumble work in progress — see session doc §6.2. **Start any
+"flaky controller" investigation with the instance-count check**, because any
+mid-session `uninstall` can cause it and the pad looks broken rather than the tooling.
 
 ## Open questions / decisions pending
 

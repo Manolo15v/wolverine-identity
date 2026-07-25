@@ -440,10 +440,23 @@ kern_return_t RazerWolverineDriver::setReport(IOMemoryDescriptor *report,
 
     // Which GIP command is this? Prefer the report ID from options; fall back to
     // the buffer's first byte (the ID-included convention, §7.2 of the plan).
+    //
+    // kGIPCmdRumble (0x09) is accepted even though our report descriptor does not
+    // declare an output report for it. That is deliberate: the descriptor is a
+    // byte-exact clone of Apple's Series X one, which declares only 0x01 and 0x05,
+    // and changing it would cost us the automatic GameController adoption that makes
+    // input work at all. gamecontrollerd will therefore never send 0x09 — but
+    // anything that can reach IOHIDDevice::setReport directly can, which is what
+    // gives our own tooling rumble for free. See docs/SESSION_2026-07-24.md §6.3.
+    //
+    // Whether IOHIDFamily actually delivers a setReport for an undeclared report ID
+    // is unverified; if it filters upstream of us this branch is simply never taken
+    // and a user client is the fallback. Accepting it costs nothing either way.
     uint8_t cmd = 0;
-    if (reportID == kGIPCmdAck || reportID == kGIPCmdPower) {
+    if (reportID == kGIPCmdAck || reportID == kGIPCmdPower || reportID == kGIPCmdRumble) {
         cmd = reportID;
-    } else if (len >= 1 && (bytes[0] == kGIPCmdAck || bytes[0] == kGIPCmdPower)) {
+    } else if (len >= 1 && (bytes[0] == kGIPCmdAck || bytes[0] == kGIPCmdPower ||
+                            bytes[0] == kGIPCmdRumble)) {
         cmd = bytes[0];
     }
 

@@ -20,7 +20,21 @@
 > items so the descriptor is genuinely 55 bytes rather than a
 > functionally-equivalent 49.
 >
-> **⛔ Rumble is impossible under this identity** (plan §7.1, now closed). Apple's
+> **⚠️ Rumble: games can't drive it, but the pad DOES rumble and we can.** Confirmed
+> by hand 2026-07-24 with `debug/rumble_test.py` — GIP `0x09` with a 9-byte payload
+> vibrates all four motors over wired USB. What's absent is only the macOS path:
+> Apple's `XboxHIDDevice::setReport` is a **blind relay** with no rumble logic, and
+> `gamecontrollerd` never sends a packet because no wired Xbox descriptor declares an
+> output report for `0x09`. Notably **Apple's Xbox *360* path does accept rumble**
+> (report ID 0, 8 bytes), which is the one route to game-driven rumble. Smallest win:
+> add `0x09` to our `setReport` whitelist (`RazerWolverineDriver.cpp:444`) — no
+> descriptor change, clone intact. **Open first: what stops a running rumble.**
+> Detail in `docs/SESSION_2026-07-24.md` §6.1-6.3.
+>
+> The superseded stronger claim, kept because the reasoning error matters: *"Rumble
+> is impossible under this identity"* — it leaned on an SDL comment (*"you can't
+> write output reports for wired controllers"*) that describes SDL's behaviour, not
+> the hardware. That turned a software gap into an apparent physical law. Apple's
 > descriptor declares output reports `0x01` and `0x05` only; GIP rumble is `0x09`
 > and has no report ID, so gamecontrollerd never sends one — exactly one
 > `setReport` occurs per session (the power-on). `GCDeviceHaptics` exists but has
@@ -314,8 +328,11 @@ natively. Implemented on branch `experimental/standard_identity` (v0.2.0).
    - **Paddles** — no work needed. They are onboard remaps of standard buttons
      (Synapse on Windows) and already pass through as face-button bits. Not in the
      extended payload at all.
-   - **Rumble** — **impossible** under the standard identity. GIP `0x09` has no report
-     ID in Apple's Series X descriptor. Structural, not unimplemented (§ top banner).
+   - **Rumble** — **partly actionable after all, and now the live thread.** Not
+     driveable *by games* under this identity (GIP `0x09` has no report ID in Apple's
+     Series X descriptor), but the pad itself rumbles fine over wired GIP — confirmed
+     by hand, `debug/rumble_test.py`. We can drive it from our own code without
+     breaking the clone. See the top banner and `docs/SESSION_2026-07-24.md` §6.3.
    - **Hot-plug re-attach** — ✅ works, verified twice, plus two sleep/wake cycles.
    - **Battery/status from `0x03`** — **impossible** for the same reason as rumble: no
      report ID for `0x03`. This is why Steam shows 0% battery. Moot regardless, since
