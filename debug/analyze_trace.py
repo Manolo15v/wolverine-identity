@@ -7,10 +7,11 @@ what bytes did they move?*
 
 It reports, per trace:
   - every distinct button-bit combination seen (so isolated presses are visible
-    as single-bit states, and diagonals as two-bit states)
+    as single-bit states, and diagonals as two-bit states), including payload
+    byte 14 = Share, the last byte the dext forwards
   - observed min/max for each analog axis and trigger
-  - whether the Wolverine's extended payload tail (payload bytes 14-31) ever
-    went non-zero  <- the open paddle question since 2026-07-04
+  - whether the payload tail the dext *discards* (payload bytes 15-31) ever went
+    non-zero  <- the open paddle question since 2026-07-04
   - rx needs-ack packets paired with the ack we actually sent, for validating
     the dext's gipSendAck byte-for-byte
 
@@ -40,10 +41,16 @@ BYTE4_BITS = [(0x04, "Menu"), (0x08, "View"), (0x10, "A"),
               (0x20, "B"), (0x40, "X"), (0x80, "Y")]
 BYTE5_BITS = [(0x01, "Up"), (0x02, "Down"), (0x04, "Left"), (0x08, "Right"),
               (0x10, "LB"), (0x20, "RB"), (0x40, "L3"), (0x80, "R3")]
+# Packet byte 18 = payload byte 14, the last byte a real Series X carries and
+# the last one the dext forwards. Reported here because it sits outside the
+# discarded-tail slice below and would otherwise go unwatched entirely.
+BYTE18_BITS = [(0x01, "Share")]
 
 
-def bit_names(b4, b5):
-    names = [n for m, n in BYTE4_BITS if b4 & m] + [n for m, n in BYTE5_BITS if b5 & m]
+def bit_names(b4, b5, b18=0):
+    names = ([n for m, n in BYTE4_BITS if b4 & m]
+             + [n for m, n in BYTE5_BITS if b5 & m]
+             + [n for m, n in BYTE18_BITS if b18 & m])
     return "+".join(names) if names else "(none)"
 
 
@@ -66,13 +73,14 @@ def analyze(path):
     # --- button states, in first-seen order so the press script is readable
     seen, order = set(), []
     for d in inputs:
-        key = (d[4], d[5])
+        key = (d[4], d[5], d[18] if len(d) > 18 else 0)
         if key not in seen:
             seen.add(key)
             order.append(key)
     print(f"\n  distinct button states ({len(order)}), in order of appearance:")
-    for b4, b5 in order:
-        print(f"    b4=0x{b4:02x} b5=0x{b5:02x}  {bit_names(b4, b5)}")
+    for b4, b5, b18 in order:
+        print(f"    b4=0x{b4:02x} b5=0x{b5:02x} b18=0x{b18:02x}  "
+              f"{bit_names(b4, b5, b18)}")
 
     # --- analog ranges
     print("\n  analog ranges (observed min .. max):")
@@ -90,19 +98,22 @@ def analyze(path):
             print(f"    {f}: {lo:7d} .. {hi:7d}   (first={rest}){flag}")
 
     # --- the paddle question: does the extended tail ever carry data?
-    # 4-byte header + 14 standard payload bytes = 18; anything past that is the
-    # Wolverine's extended tail (payload bytes 14-31), all zero as of 2026-07-04.
-    tails = {bytes(d[18:]) for d in inputs if len(d) > 18}
+    # This boundary must track what the dext actually discards, or the tool
+    # reports a loss that isn't one. A real Series X carries 15 payload bytes,
+    # so the dext forwards packet bytes 0..18 (4-byte header + payload 0-14,
+    # Share included) and drops from packet byte 19 = payload byte 15 onward.
+    # Slicing at 18 instead flags Share — which IS forwarded — as lost data.
+    tails = {bytes(d[19:]) for d in inputs if len(d) > 19}
     nonzero = {t for t in tails if any(t)}
-    print(f"\n  extended tail (payload bytes 14-31): {len(tails)} distinct, "
+    print(f"\n  discarded tail (payload bytes 15-31): {len(tails)} distinct, "
           f"{len(nonzero)} non-zero")
     if nonzero:
-        print("    *** NON-ZERO TAIL — the paddles/extra controls live here ***")
+        print("    *** NON-ZERO TAIL — data here is DROPPED by the dext reframe ***")
         for t in sorted(nonzero)[:12]:
-            idx = [i + 14 for i, v in enumerate(t) if v]
+            idx = [i + 15 for i, v in enumerate(t) if v]
             print(f"    payload bytes {idx}: {t.hex(' ')}")
     else:
-        print("    all zero — no data in the extended payload in this trace")
+        print("    all zero — the reframe discards nothing observable here")
 
     _report_acks(entries)
 

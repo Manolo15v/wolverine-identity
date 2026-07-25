@@ -468,7 +468,21 @@ kern_return_t RazerWolverineDriver::setReport(IOMemoryDescriptor *report,
 
     // ⚠️ Double-ACK watch: we ACK guide packets in-dext too (the controller
     // needs it with no HID consumer attached). Host acks are logged above.
-    gipQueueWrite(ivars, pkt, pktLen);
+    //
+    // gipQueueWrite only *enqueues*: it returns kIOReturnBusy when the 1-deep
+    // pending slot is already full (packet dropped) or propagates an AsyncIO
+    // failure. Reporting success then would tell the host its power-on landed
+    // when it never reached the wire, and it would never retry — so surface the
+    // failure. gamecontrollerd's power-on arrives right after start, exactly
+    // when the init burst may still be in flight, so this path is reachable.
+    kern_return_t queued = gipQueueWrite(ivars, pkt, pktLen);
+    if (queued != kIOReturnSuccess) {
+        // Error return: the HID stack completes the request itself with this
+        // status — the same contract the "unhandled" path above relies on — so
+        // do NOT also call CompleteReport, that would double-complete.
+        WLOG("setReport: queue failed for cmd=0x%02x: 0x%08x", cmd, queued);
+        return queued;
+    }
 
     if (action) {
         CompleteReport(action, kIOReturnSuccess, len);
@@ -511,9 +525,17 @@ void IMPL(RazerWolverineDriver, ReadComplete)
             //
             // Bonus: payload byte 14 (packet byte 18) carries Share, so Share
             // *does* fit a faithful Series X clone — the old 14-byte framing is
-            // what dropped it. The Wolverine's remaining tail (payload bytes
-            // 15-31, always zero per traces/paddles.gip) is discarded, as a real
-            // pad has no equivalent.
+            // what dropped it.
+            //
+            // The Wolverine's remaining tail (payload bytes 15-31) is discarded,
+            // as a real pad has no equivalent. Across the whole corpus — 2510
+            // 0x20 packets in traces/*.gip — no byte at packet index >= 19 is
+            // ever non-zero, so nothing observable is lost. Note this is NOT yet
+            // established for the paddles specifically: traces/paddles.gip holds
+            // only 5 reports with a single distinct non-zero state (b4=0x40),
+            // suggesting the onboard profile remaps paddles onto face buttons
+            // rather than the tail. Re-capture with the paddles unmapped before
+            // treating the paddle question as closed.
             ivars->reportData[0] = kGIPCmdInput;
             ivars->reportData[1] = data[1];   // flags
             ivars->reportData[2] = data[2];   // sequence
