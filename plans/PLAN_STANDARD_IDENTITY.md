@@ -335,6 +335,40 @@ needs it even with no HID consumer attached); log if host acks arrive and revisi
 
 ## Appendix A — extraction recipe & other artifacts
 
+> **⚠️ CORRECTED 2026-07-24 — the original recipe below mislabelled the
+> descriptors, and the project shipped the wrong one for two weeks.** Pattern
+> matching finds the descriptors but cannot say which model each belongs to; this
+> plan guessed, and guessed wrong. Use the **symbol table** instead — the dext
+> names them:
+>
+> | Symbol | arm64e slice | file offset | report `0x20` |
+> |---|---|---|---|
+> | `Xbox360HIDGamepadDeviceDescriptor` | `0x18000` | `0x48000` | classic 212 B |
+> | `XboxOneSGamepadUSBHIDDeviceDescriptor` | `0x180d4` | `0x480d4` | `95 11` → 18 B |
+> | `XboxSeriesXGamepadUSBHIDDeviceDescriptor` | `0x1810b` | `0x4810b` | **`95 12` → 19 B** |
+> | `XboxEliteV2GamepadUSBHIDDeviceDescriptor` | `0x18142` | `0x48142` | `95 11` → 18 B |
+>
+> ```bash
+> nm -arch arm64e /System/Library/DriverExtensions/XboxGamepad.dext/XboxGamepad \
+>   | grep DeviceDescriptor
+> lipo -detailed_info /System/Library/DriverExtensions/XboxGamepad.dext/XboxGamepad
+> # arm64e slice offset = 196608 = 0x30000; file offset = slice-relative + 0x30000.
+> # The three GIP descriptors are contiguous, exactly 55 bytes apart, no padding.
+> ```
+>
+> **So Series X is the `95 12` variant, not Elite V2.** §2.1 and §3.1 below say the
+> opposite. Publishing `95 11` under PID `0x0B12` made gamecontrollerd adopt us as
+> a `GCXboxGamepad` and then discard every `0x20` input report — see
+> [`../docs/SESSION_2026-07-24.md`](../docs/SESSION_2026-07-24.md).
+>
+> Two further corrections to §2.1/§4.1:
+> - Apple repeats `75 08` in **every** report block. §4.1's code emitted it once
+>   (legal — it is a global item), making our descriptor 49 bytes vs Apple's 55, so
+>   it was never a byte-exact clone despite the plan's claim.
+> - §3.2's "payload bytes 14–31 are dropped — same information a real Series X pad
+>   doesn't have" is wrong. A real Series X carries **15** payload bytes, and
+>   payload byte 14 is Share. Share is expressible after all.
+
 ```bash
 # All descriptors live in plain sight in Apple's dext binary:
 python3 - <<'EOF'
@@ -347,6 +381,7 @@ EOF
 # descriptor (212 B, axes/buttons + 77-byte vendor output 0x31);
 # 0x480d4 & 0x48142 = One S / Series X GIP passthrough (input 0x20 = 17 B);
 # 0x4810b = Elite V2 variant (input 0x20 = 18 B).
+#   ^^^ WRONG — see the corrected table above.
 ```
 
 GameController DB (OTA asset, useful for future personality archaeology):

@@ -1,0 +1,28 @@
+# openwolverine-trace v1
+# name: menu-view-guide
+# captured: 2026-07-24T18:41:11-0400
+# device: 0x1532:0x0a43 bcdDevice=0x0036
+# interface: 0 ep_in=0x81 ep_out=0x01
+# host: macOS 25.5.0
+# script: Menu, release. View, release. Then the Guide (Xbox) button, release.
+# why: Byte 4 bits 2-3, plus the separate 0x07 guide packet — the only needs-ack path in normal operation, so this trace also captures our ack bytes on the tx side.
+#
+# rx = device->host (what the dext's ReadComplete receives)
+# tx = host->device (what the dext's gipQueueWrite emits)
+# format: <dir> <t_seconds> <hex bytes>
+#
+# NOTE: capture stopped early via Ctrl-C
+#
+tx    0.000 05 20 01 01 00
+tx    0.002 0a 20 02 03 00 01 14
+tx    0.006 05 20 03 01 00
+rx    0.013 03 20 01 04 80 00 00 00
+rx    0.017 20 00 01 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rx    3.041 20 00 02 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rx    3.185 20 00 03 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rx    4.057 20 00 04 20 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rx    4.205 20 00 05 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rx    4.885 20 00 06 20 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rx    5.029 20 00 07 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rx    6.189 07 20 02 02 01 5b
+rx    6.341 07 20 03 02 00 5b

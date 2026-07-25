@@ -1,6 +1,129 @@
 # openwolverine — Handoff Document
 
-*Last updated: 2026-07-05*
+*Last updated: 2026-07-24*
+
+> **2026-07-24 — ✅ MILESTONE: the controller works natively on macOS.** Safari's
+> gamepad tester shows **all controls correct** with no manual configuration, via
+> `GCXboxGamepad` adoption. Only rumble is missing, and that is structural (see
+> below). Full detail: [`docs/SESSION_2026-07-24.md`](docs/SESSION_2026-07-24.md).
+> Current version **0.2.3/10**.
+>
+> **The bug that had blocked input was a documentation error, not a coding one.**
+> `PLAN_STANDARD_IDENTITY.md` found Apple's four report descriptors by byte-pattern
+> search and *guessed* which model each belonged to. The symbol table
+> (`nm | grep DeviceDescriptor`) says **Series X uses `95 12` (19-byte report)**,
+> not the `95 11` the plan assumed. Publishing One S's report shape under Series
+> X's PID made gamecontrollerd's decoder discard every `0x20` input report, while
+> `0x07` — identical in all three variants — kept working. That is why the guide
+> button and Game Overlay worked while nothing else did. Fixed by emitting
+> `20 <flags> <seq> 0f <15 payload>` (19 B) and restoring Apple's repeated `75 08`
+> items so the descriptor is genuinely 55 bytes rather than a
+> functionally-equivalent 49.
+>
+> **⛔ Rumble is impossible under this identity** (plan §7.1, now closed). Apple's
+> descriptor declares output reports `0x01` and `0x05` only; GIP rumble is `0x09`
+> and has no report ID, so gamecontrollerd never sends one — exactly one
+> `setReport` occurs per session (the power-on). `GCDeviceHaptics` exists but has
+> no channel behind it. Any fix means giving up byte-exactness.
+>
+> **⚠️ Never verify input with a `GCController` CLI.** A background non-app process
+> reads all-zero elements even when the controller is working perfectly in Safari.
+> Several rounds of testing were wasted on this. Use Safari, System Settings →
+> Game Controllers, or Steam.
+>
+> **⚠️ Two distinct deployment failures share one symptom** ("controller present,
+> zero `IOUSBHostInterface` nubs"): (a) sysextd ↔ kernelmanagerd `DextRecordTable`
+> desync — fix by `systemextensionsctl uninstall` + relaunch the app; (b) a stale
+> `IOUserServer` from the previous version still holding the same
+> `IOUserServerName` — fix by `sudo kill` of the old `_driverkit` process. Tell
+> them apart by checking `ioreg -c IOUserServer | grep -i wolverine`.
+>
+> Also: **this pad does not enumerate until woken** — press a button after
+> plugging in, or you will misdiagnose it as a cable fault.
+>
+> Not yet tested: **Steam**, Share button, replug/sleep regressions.
+
+> **2026-07-24 (superseded within the same session) — dext deployed, one gap left.**
+>
+> - **The Jul 12 blocker is gone** (SIP off + developer mode); the ad-hoc
+>   signature is accepted. A *different* deployment bug was found and fixed: a
+>   **sysextd ↔ kernelmanagerd `DextRecordTable` desync** — `systemextensionsctl
+>   list` said `[activated enabled]` while kernelmanagerd logged `Will not
+>   activate this system extension`. Fingerprint: controller attaches with
+>   **zero `IOUSBHostInterface` nubs** (our device personality never runs, so
+>   `SetConfiguration` never happens). Fix: `systemextensionsctl uninstall` then
+>   relaunch the app; the wedged `terminating for uninstall` state is superseded
+>   by the fresh activation request.
+> - **Plan §5 steps 2–4 pass, including the gate.** HID node publishes as
+>   `0x045E`/`0x0B12`; reports arrive as `20 <flags> <seq> 0e <14 payload>`;
+>   `gamecontrollerd` adopts us as **`GCXboxGamepad`** (`productCategory =
+>   "Xbox One"`, 35 elements, haptics engine) and writes GIP output reports back.
+>   A long-press of the Xbox button **opens the macOS Game Overlay**.
+> - Stick-up gives `LY = +32767` — correct Xbox sign convention, obtained for
+>   free from the byte-exact clone. Right stick rests at exactly `(0,0)`.
+> - **Open questions answered:** §7.2 the report ID *is* included in the
+>   `setReport` buffer; §7.3 gamecontrollerd *does* host-ACK guide packets, with
+>   bytes identical to our own `gipSendAck`.
+> - **⛔ Remaining defect: `gamecontrollerd` decodes report `0x07` but produces no
+>   element values from report `0x20`.** So no consumer sees sticks/buttons and
+>   Safari's gamepad tester stays empty. Proven by wall-clock correlation (691
+>   input reports vs. 0 GC events over 240 s) with the frontmost-app explanation
+>   ruled out — Safari held `setActiveApplicationPID` across the presses.
+>   Report-size, report-delivery, and focus hypotheses are all eliminated; see the
+>   session doc for the live ones (missing `LocationID`/`CountryCode`/
+>   `SerialNumber`, GIP announce state, Elite V2 identity).
+> - **Next step:** `sudo log config --subsystem com.apple.gamecontroller --mode
+>   "level:debug"` (needs root) to get Apple's own reason instead of guessing.
+
+> **2026-07-12 — SIP re-enabled: dext no longer loads (diagnosed, conclusive).**
+> Symptom: controller powers on, Steam shows a connect/disconnect cycle.
+> Root cause: with SIP back on, kernelmanagerd rejects the ad-hoc-signed dext at
+> load — `Authenticating extension failed: Bad code signature` (EAUTH, errno 80)
+> at every boot since Jul 10 22:11. The dext never enters IOKit matching and
+> never ran a single line of code; `systemextensionsctl list` still says
+> `[activated enabled]` but that is sysextd metadata only, decoupled from the
+> kernel load. The Steam cycling is Steam's own built-in GIP/libusb driver
+> grabbing the unclaimed vendor-class device (open bug #3), not our dext dying.
+> Zero crash reports; the recent firmware update is a red herring for this bug.
+> Fix is deployment posture, not code: either return to Phase A (SIP off +
+> `systemextensionsctl developer on`) or do Phase B properly (Apple Developer
+> account, DriverKit provisioning profile, notarization).
+>
+> **Firmware update note (same day):** controller firmware updated via Synapse
+> on Windows (now bcdDevice `0x0036`); new firmware adds a mode toggled by a
+> button combo (LED blinks green). **Live-tested on the Mac with a log stream
+> (2026-07-12 12:21–12:24) — the combo works and switches the USB identity:**
+>
+> - **Default/GIP mode:** VID `0x1532` PID `0x0A43`, interfaces `ff/47/d0`
+>   (unchanged from before the firmware update — our dext's match is intact).
+> - **"Xbox"/PC mode:** re-enumerates as VID `0x1532` **PID `0x0A45`**, a
+>   composite device: one HID interface (class 3) + one **`ff/5d/01`
+>   interface — Microsoft XUSB/XInput**, i.e. Xbox-360-style PC mode, NOT a
+>   Microsoft-VID GIP identity. Apple's `XboxGamepad.dext` still ignores it
+>   (wrong VID and wrong protocol), and macOS has no XInput driver at all.
+> - The HID interface in PC mode is **keyboard + mouse + consumer + vendor**
+>   (report descriptor decoded from IOHIDFamily logs) — Razer's remap/Synapse
+>   surface, not a gamepad. That's why macOS popped the Keyboard Setup
+>   Assistant and GameController framework registered it as a `GCMouse`.
+>   The actual gamepad data lives on the XInput interface, invisible to macOS.
+> - **Steam behavior in both modes:** `steam_osx` claims the raw USB device
+>   itself (`setConfigurationGated: steam_osx selected configuration 1`) and
+>   then aborts endpoint `0x81` reads every ~2.5 s forever, adding/removing a
+>   virtual `Mouse-1` in the same rhythm — that loop IS the visible
+>   connect/disconnect cycle. Steam's built-in driver cannot complete the init
+>   handshake with this controller in either GIP or XInput mode.
+>
+> **Conclusion: no free native path exists.** Firmware modes give GIP (what
+> our dext speaks) or XInput (no macOS driver); neither gets adopted by Apple's
+> stack. The dext remains the right architecture; blocked only on signing
+> posture (see 2026-07-12 diagnosis above).
+>
+> **Decision (2026-07-12): run both tracks.** (A) Return to Phase A dev
+> posture now (recoveryOS → `csrutil disable` → boot → `systemextensionsctl
+> developer on`) to unblock development; (B) in parallel, enroll in the Apple
+> Developer Program and request the DriverKit + `com.apple.developer.driverkit.transport.usb`
+> entitlements (multi-day lead time), then replace the ad-hoc signature in
+> `driver/sign-dev.sh` with the real Team ID, notarize, and re-enable SIP.
 
 > **2026-07-05 — DriverKit dext MVP built and working.** The dext matches the
 > controller, speaks GIP, and publishes a HID gamepad (browser-verified
@@ -120,7 +243,15 @@ encapsulation bar: no logic of its own, no logs, silently breaks on OS updates,
 and its state is smeared across boot policy, `/Library/Extensions`, and the
 kernel matching table. Parked, not deleted — it documents the personality format.
 
-**Active follow-ups, in order:**
+**Update 2026-07-05:** the dext (item 3 below) is built and working — see
+[`docs/DEXT_SESSION_2026-07-05.md`](docs/DEXT_SESSION_2026-07-05.md). The
+current active plan is [`plans/PLAN_STANDARD_IDENTITY.md`](plans/PLAN_STANDARD_IDENTITY.md):
+publish the Wolverine as a byte-for-byte clone of the HID surface Apple's
+`XboxGamepad.dext` gives a wired Xbox Series X pad (VID `0x045E`/PID `0x0B12`,
+GIP-passthrough descriptor), so gamecontrollerd/Steam/browsers adopt it
+natively. Implemented on branch `experimental/standard_identity` (v0.2.0).
+
+**Original follow-ups, in order (pre-dext, kept for context):**
 
 1. **Keyboard/mouse mapper** — see [`PLAN_KBM_MAPPER.md`](PLAN_KBM_MAPPER.md).
    Extend the Python driver to post CGEvents. Playable in days, needs only the

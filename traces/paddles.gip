@@ -1,0 +1,24 @@
+# openwolverine-trace v1
+# name: paddles
+# captured: 2026-07-24T18:51:35-0400
+# device: 0x1532:0x0a43 bcdDevice=0x0036
+# interface: 0 ep_in=0x81 ep_out=0x01
+# host: macOS 25.5.0
+# script: Press each rear paddle / M-button one at a time, release between. Say out loud (or note after) which order you used.
+# why: OPEN QUESTION: payload bytes 14-31 were all zero in the 2026-07-04 capture and paddles are still unmapped. Post-firmware-update this trace is how that gets answered. May show nothing if paddles mirror standard buttons in the current onboard profile — that is a result too.
+#
+# rx = device->host (what the dext's ReadComplete receives)
+# tx = host->device (what the dext's gipQueueWrite emits)
+# format: <dir> <t_seconds> <hex bytes>
+#
+# NOTE: capture stopped early via Ctrl-C
+#
+tx    0.000 05 20 01 01 00
+tx    0.002 0a 20 02 03 00 01 14
+tx    0.006 05 20 03 01 00
+rx    0.013 03 20 01 04 80 00 00 00
+rx    0.017 20 00 01 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rx    6.837 20 00 02 20 40 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rx    7.025 20 00 03 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rx    8.905 20 00 04 20 40 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+rx    9.069 20 00 05 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00

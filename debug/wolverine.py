@@ -248,9 +248,13 @@ class HidBackend:
     def __init__(self):
         import hid
 
-        infos = [i for i in hid.enumerate() if i["vendor_id"] == RAZER_VID]
+        # The dext publishes under a spoofed Xbox Series X identity
+        # (plans/PLAN_STANDARD_IDENTITY.md); older builds used the Razer IDs.
+        infos = [i for i in hid.enumerate()
+                 if i["vendor_id"] == RAZER_VID
+                 or (i["vendor_id"], i["product_id"]) == (0x045E, 0x0B12)]
         if not infos:
-            raise RuntimeError("no Razer HID device exposed by macOS")
+            raise RuntimeError("no Razer/openwolverine HID device exposed by macOS")
         info = infos[0]
         self.dev = hid.device()
         self.dev.open_path(info["path"])
